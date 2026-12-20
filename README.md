@@ -11,7 +11,9 @@
 - 四层：指令层（CLAUDE.md）→ 自动记忆层（auto memory）→ 知识库层（RAG）→ 共享层（多 agent / 企业）
 - 三套规则：**写入**（什么进哪层）、**检索**（每次从哪层取）、**淘汰**（什么该忘、怎么覆盖）
 
-> 关键认知：上下文窗口变大解决的是"一次能放多少"，记忆层解决的是"该记什么、记多久、给谁看"，两者不是替代关系。
+> 关键认知 1：上下文窗口变大解决的是"一次能放多少"，记忆层解决的是"该记什么、记多久、给谁看"，两者不是替代关系。
+>
+> 关键认知 2：**向量检索有天然劣势**（精确标识、否定/聚合、多跳、时序在原理上无解）。必须命中的信息（偏好/铁律/断点）走文件确定性加载，不进向量库概率召回；检索按查询类型分流，详见 `10-retrieval-paradigm`。
 
 ## 目录导航
 
@@ -30,6 +32,9 @@
 | [05-checkpoint/checkpoint-protocol.md](05-checkpoint/checkpoint-protocol.md) | checkpoint 读写淘汰协议 | 长任务断片 |
 | [06-multi-agent/shared-memory-design.md](06-multi-agent/shared-memory-design.md) | 多 agent 共享记忆与选型 | 多 agent 不共享 |
 | [07-config/hook-examples.md](07-config/hook-examples.md) | 强制规则与权限隔离示例 | 提醒记不住、合规 |
+| [08-tech-selection/TECH-SELECTION.md](08-tech-selection/TECH-SELECTION.md) | 技术选型指导（记忆层/向量库/Embedding/RAG/部署） | 全部 |
+| [09-implementation/ROLLOUT-PLAN.md](09-implementation/ROLLOUT-PLAN.md) | 分阶段实施清单（版本/部署/验收标准） | 全部 |
+| [10-retrieval-paradigm/VECTOR-LIMITATIONS-AND-ALTERNATIVES.md](10-retrieval-paradigm/VECTOR-LIMITATIONS-AND-ALTERNATIVES.md) | **向量天然劣势与替代方案：按查询类型路由** | 答不准 |
 
 ## 落地顺序（按见效速度）
 
@@ -37,6 +42,7 @@
 2. **P1**：按 `03-knowledge-base` 规范重组知识库；有大量存量文档先读 `04-work-docs`。
 3. **P2**：把 `05-checkpoint` 协议接入 agent 的任务循环。
 4. **P3**：多 agent 场景按 `06-multi-agent` 选型并落地共享层。
+5. **贯穿全程的检索策略**：先读 `10-retrieval-paradigm` 理解向量边界，再按 `08-tech-selection` 的路由表选型，最后照 `09-implementation` 的阶段验收落地。
 
 ## 合规红线
 
