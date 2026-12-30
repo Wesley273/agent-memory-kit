@@ -14,6 +14,8 @@
 > 关键认知 1：上下文窗口变大解决的是"一次能放多少"，记忆层解决的是"该记什么、记多久、给谁看"，两者不是替代关系。
 >
 > 关键认知 2：**向量检索有天然劣势**（精确标识、否定/聚合、多跳、时序在原理上无解）。必须命中的信息（偏好/铁律/断点）走文件确定性加载，不进向量库概率召回；检索按查询类型分流，详见 `10-retrieval-paradigm`。
+>
+> 关键认知 3（2026-12 落地升级）：**Hook 是记忆循环的执行器**——会话开头取、卡住时查、会话结尾存，把「写入/检索/淘汰」从 agent 自觉变成事件强制触发；L3 本地载体选用 **AnythingLLM（内置 LanceDB）+ 混合检索校准**。详见 `11-hook-driven-memory`。
 
 ## 目录导航
 
@@ -31,10 +33,12 @@
 | [05-checkpoint/checkpoint-template.md](05-checkpoint/checkpoint-template.md) | 中期记忆：断点续跑模板 | 长任务断片 |
 | [05-checkpoint/checkpoint-protocol.md](05-checkpoint/checkpoint-protocol.md) | checkpoint 读写淘汰协议 | 长任务断片 |
 | [06-multi-agent/shared-memory-design.md](06-multi-agent/shared-memory-design.md) | 多 agent 共享记忆与选型 | 多 agent 不共享 |
-| [07-config/hook-examples.md](07-config/hook-examples.md) | 强制规则与权限隔离示例 | 提醒记不住、合规 |
+| [07-config/hook-examples.md](07-config/hook-examples.md) | 强制规则、三触发点 Hook 配置与权限隔离 | 提醒记不住、合规、不回想不沉淀 |
 | [08-tech-selection/TECH-SELECTION.md](08-tech-selection/TECH-SELECTION.md) | 技术选型指导（记忆层/向量库/Embedding/RAG/部署） | 全部 |
 | [09-implementation/ROLLOUT-PLAN.md](09-implementation/ROLLOUT-PLAN.md) | 分阶段实施清单（版本/部署/验收标准） | 全部 |
 | [10-retrieval-paradigm/VECTOR-LIMITATIONS-AND-ALTERNATIVES.md](10-retrieval-paradigm/VECTOR-LIMITATIONS-AND-ALTERNATIVES.md) | **向量天然劣势与替代方案：按查询类型路由** | 答不准 |
+| [11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md](11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md) | **范式升级：Hook 驱动的记忆闭环（开头取/卡住查/结尾存）** | 全部、盲目探索卡住 |
+| [11-hook-driven-memory/anythingllm-config.md](11-hook-driven-memory/anythingllm-config.md) | **AnythingLLM 本地载体配置与混合检索真伪校准** | 答不准、沉淀 |
 
 ## 落地顺序（按见效速度）
 
@@ -43,6 +47,7 @@
 3. **P2**：把 `05-checkpoint` 协议接入 agent 的任务循环。
 4. **P3**：多 agent 场景按 `06-multi-agent` 选型并落地共享层。
 5. **贯穿全程的检索策略**：先读 `10-retrieval-paradigm` 理解向量边界，再按 `08-tech-selection` 的路由表选型，最后照 `09-implementation` 的阶段验收落地。
+6. **贯穿全程的触发机制**：按 `11-hook-driven-memory` 接入 Hook 闭环。顺序不可反：**先落稳 SessionEnd 沉淀 + 去重/覆盖，再做卡住检索，最后做 SessionStart 检索**。L3 载体见 `anythingllm-config.md`。
 
 ## 合规红线
 
@@ -52,4 +57,4 @@
 
 ## 来源
 
-本方案基于 2026 年公开资料调研：Claude Code 官方 memory 文档、Agent 记忆层全景（Mem0 / Zep / Graphiti / Letta / Cognee / Sentra 等）、PARA + 原子化笔记 + 本地 Markdown 知识库实践。选型结论见 `06-multi-agent/shared-memory-design.md`。
+本方案基于 2026 年公开资料调研与实际落地迭代：Claude Code 官方 memory 文档、Agent 记忆层全景（Mem0 / Zep / Graphiti / Letta / Cognee / Sentra 等）、PARA + 原子化笔记 + 本地 Markdown 知识库实践、向量检索理论局限（ICLR 2026）与 AnythingLLM v1.21.0 / LanceDB 官方文档。选型结论见 `06-multi-agent/shared-memory-design.md` 与 `08-tech-selection/TECH-SELECTION.md`。

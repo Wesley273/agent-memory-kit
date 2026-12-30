@@ -6,9 +6,10 @@
 
 | 组件 | 版本 | 用途 |
 |---|---|---|
+| **AnythingLLM** | **v1.21.0** | **L3 本地知识库载体（阶段 1，内置 LanceDB）** |
 | Cognee | 1.6.15 | 代码/文档/对话图记忆（阶段 2） |
-| Qdrant Server | v1.20.4 | 自托管向量库（阶段 1–2） |
-| qdrant-client | 1.20.1 | 应用侧 SDK |
+| Qdrant Server | v1.20.4 | 外置向量库（文档量上千后的升级选项） |
+| qdrant-client | 1.20.1 | 应用侧 SDK（升级选项） |
 | Mem0 (mem0ai) | 2.2.1 | 偏好记忆（可选，阶段 1） |
 | Graphiti (graphiti-core) | 0.32.1 | 时间知识图谱（阶段 3） |
 | Ollama | v0.40.23 | 本地 Embedding/LLM 推理 |
@@ -18,10 +19,10 @@
 
 ---
 
-## 阶段 0：文件式记忆基座（预计 1 周）
+## 阶段 0：文件式记忆基座 + Hook 闭环（预计 1 周）
 
-**解决**：跨会话丢偏好、提醒记不住
-**依赖**：无，纯文件
+**解决**：跨会话丢偏好、提醒记不住、**会话开头不回想/结尾不沉淀/卡住盲目试错**
+**依赖**：无，纯文件 + agent hook
 
 ### 步骤
 
@@ -29,6 +30,10 @@
 2. 把 `01-claude-md/user-CLAUDE.md.example` 中的"记忆行为规则"段写进用户级 CLAUDE.md。
 3. 建立共享 Markdown 知识库目录（PARA 结构），纳入 git 版本管理。
 4. 把 `.gitignore` 的敏感信息规则接入。
+5. **Hook 三触发点**（按 `11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md` 与 `07-config/hook-examples.md`）：
+   - **先做 SessionEnd 沉淀**，并先落稳「脱敏 + 去重 + 单条覆盖」——没有可靠覆盖不要开自动沉淀
+   - 再做卡住检测（从「连续相同错误 ≥3 次」起步）+ 定向检索
+   - 最后做 SessionStart 定向检索（等知识库有高质量沉淀后再开）
 
 ### 验收标准
 
@@ -36,6 +41,8 @@
 - 故意重复一个已纠正过的错误，agent 能拦住
 - 两个 agent 读同一份共享 CLAUDE.md，行为一致
 - 知识库目录无任何密钥/PII（正则扫描通过）
+- 一次含用户纠正的会话结束后，L2 对应条目被**更新而非新增第二条**，且有脱敏校验
+- 制造一个知识库已有解法的错误并连续复现 3 次，hook 触发检索并给出解法，agent 停止盲试
 
 ---
 
@@ -46,24 +53,28 @@
 ### 部署方式
 
 ```bash
-# 1. 本地向量库（Docker）
-docker run -d --name qdrant -p 6333:6333 \
-  -v $(pwd)/qdrant_storage:/qdrant/storage \
-  qdrant/qdrant:v1.20.4
+# 1. 本地 Embedding（Ollama）—— AnythingLLM 默认 embedder 对中文弱，需替换
+ollama pull bge-m3          # 或 nomic-embed-text；换模型后必须全量 re-embed
 
-# 2. 本地 Embedding（Ollama）
-ollama pull bge-m3          # 或 bge-large-zh-v1.5（中文更强、维度更低）
+# 2. AnythingLLM（Desktop 或 Docker），内置 LanceDB，零独立向量服务
+docker run -d -p 3001:3001 -v anythingllm:/app/server/storage \
+  --name anythingllm mintplexlabs/anythingllm:v1.21.0
+# Docker 内 Ollama Base URL 填 http://host.docker.internal:11434
 
-# 3. 索引脚本要点（见 04-work-docs）
-#    遍历 .md → 按标题/段落切块 → bge-m3 向量 → 写 Qdrant
-#    元数据(tags/created/confidence/status)单独存，供硬过滤
+# 3. 关键配置（见 11-hook-driven-memory/anythingllm-config.md）
+#    Search Preference = Accuracy Optimized（多召回+重排，仅 LanceDB）
+#    Max Context Snippets = 4~6；similarity threshold 先设 No Restriction
+#    Chunk Size 1000~1500 字符 / Overlap 100~200；Temperature 0.1~0.2
+#    按项目/角色建独立 workspace；Developer API key 限定 scope 与 workspace
 ```
+
+> **混合检索校准**：AnythingLLM UI 的 `Accuracy Optimized` 是「多召回+重排」，不是 BM25 混合检索。按 `anythingllm-config.md` 的 6 条测试验证精确编号是否命中；失败则显式启用 LanceDB hybrid（vector+FTS）或前置词法精确匹配层。
 
 ### 步骤
 
 1. 按 `04-work-docs/WORKDOCS-ONBOARDING.md` 分诊存量文档，先迁 50 份高价值 A 类。
 2. 每篇补 frontmatter（按 `03-knowledge-base/frontmatter-schema.md`）。
-3. 建索引：混合检索（BM25 + 向量）、元数据硬过滤、重排、confidence 优先。
+3. 在 AnythingLLM 中建库：Accuracy Optimized（多召回+重排）+ 混合检索校准（精确标识走词法）+ 元数据/工作区过滤、confidence 优先。
 4. **按查询类型路由**（见 `10-retrieval-paradigm`）：精确标识（编号/型号/条款/函数名）强制走词法/哈希匹配，绕过向量相似度；语义模糊走混合检索+重排；≤200k token 的小语料直接整库入 prompt，不必建索引。
 5. **零结果处理**：相似度低于阈值时明确返回"知识库中没有"，不硬凑 top-k——向量 kNN 永不返回空，这是幻觉的直接来源。
 6. 索引时为块补所属章节标题（Contextual Retrieval），成本可接受时启用。
@@ -189,6 +200,8 @@ pip install graphiti-core==0.32.1
 - [ ] 重要结论即时落盘，不只在对话里
 - [ ] 长任务有 checkpoint，能断点续跑
 - [ ] 查询按类型路由，精确标识不靠相似度、无结果不硬凑 top-k
+- [ ] Hook 三触发点（开头检索/卡住检索/结尾沉淀）生效且失败降级
+- [ ] 自动沉淀前已做脱敏 + 去重/覆盖校验
 - [ ] 评测集按四类分组（编号/改写/约束/列全），不只测整体准确率
 - [ ] 每阶段验收通过再进入下一阶段
 
@@ -196,8 +209,8 @@ pip install graphiti-core==0.32.1
 
 | 阶段 | 周期 | 解决痛点 | 依赖 |
 |---|---|---|---|
-| 0 | 1 周 | 丢偏好、记不住 | 无 |
-| 1 | 2–3 周 | 答不准、文档沉淀 | Qdrant + Ollama |
+| 0 | 1 周 | 丢偏好、记不住、不回想不沉淀 | Hook 三触发点（纯文件起步） |
+| 1 | 2–3 周 | 答不准、文档沉淀 | AnythingLLM + Ollama |
 | 1.5 | 1 周（可选） | 跨来源复杂查询答不准 | 阶段 1 + 查询分类器 |
 | 2 | 2 周 | 多跳关系、重读项目、上下文恢复 | 阶段 1 + Cognee |
 | 3 | 2–3 周 | 事实过期、约束型查询、审计 | 图数据库 + Graphiti |
