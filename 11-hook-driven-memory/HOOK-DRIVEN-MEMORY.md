@@ -4,6 +4,8 @@
 >
 > 配套载体：`11-hook-driven-memory/anythingllm-config.md`（AnythingLLM + 混合检索）。
 > 与前序范式的关系：本文件不推翻 `10-retrieval-paradigm` 的「按查询类型路由」，而是给它补上**触发时机**——路由决定「怎么查」，hook 决定「何时查、何时记」。
+>
+> 后续升级（2026-12）：在线 Hook 只产出候选增量，全量沉淀、冲突仲裁、整理与评测由离线 `memory-distill` skill 承担。完整生命周期见 `12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md`。
 
 ---
 
@@ -103,18 +105,22 @@
 3. **踩坑解法**：卡住后找到的根因与解法 → L3 原子笔记（最高复用价值）
 4. **未完成任务状态**：做到哪、下一步 → 中期 checkpoint
 
-**执行链路**：
+**执行链路（在线产候选，离线全量定稿）**：
 ```
-SessionEnd hook
-  → 触发一个沉淀指令（提示 agent 按清单输出结构化增量，而非直接写死内容）
+SessionEnd hook（在线，≤几秒）
+  → 触发沉淀指令（按清单输出结构化候选增量，而非直接写死定稿）
   → 敏感信息脱敏校验（密钥/PII 正则，命中则拒绝入库）
-  → 去重与覆盖检查（按标题/规范键查已有笔记，存在则更新不新增）
-  → 写 Markdown 原子笔记（补 frontmatter：title/created/tags/source/confidence）
-  → 同步到 AnythingLLM 对应 workspace 并触发 embedding
-  → 更新 L2 MEMORY.md 指针（如有用户偏好/纠正）
+  → 写入「待沉淀队列」（草稿区，带来源/日期/置信度/轨迹指针）
+  → 轻量去重标记（不在此做全局冲突仲裁）
+
+memory-distill skill（离线，定期/队列积压触发）
+  → 全量 ADD/UPDATE/DELETE/NOOP 决策与冲突仲裁
+  → 合并去重、结构整理、frontmatter 补全
+  → 定稿 L2/L3 并同步 AnythingLLM 触发 embedding
+  → 跑分层评测集 + 无记忆对照组，输出净收益报告
 ```
 
-**为什么用「触发指令」而非「脚本直接写死」**：沉淀需要语义判断（什么值得记、如何归因），脚本写不出高质量笔记。hook 的作用是**保证这件事一定被触发**，内容仍由 agent 生成，再经过脚本层的脱敏/去重校验。
+**为什么拆成在线 + 离线**：沉淀需要语义判断（什么值得记、如何归因），脚本写不出高质量笔记；而全局去重、冲突仲裁与评测在会话结束的主流程上做不了（耗时、缺全局视角）。hook 保证**候选一定被捕获**，`memory-distill` skill 保证**知识库全局一致**（见 `12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md`）。
 
 ---
 
@@ -128,6 +134,7 @@ SessionEnd hook
 4. **时效与淘汰**：每条笔记带 `created/updated`；易变事实（配置、版本、人员）带有效期，过期降权或覆盖。
 5. **延迟预算**：SessionStart ≤1s（超时降级）；卡住检索 ≤5s；SessionEnd 异步执行，不拖慢退出。
 6. **权限隔离**：AnythingLLM 的 workspace 按项目/角色划分；Developer API key 限定 scope 与 workspace（v1.21.0 起支持），hook 只用最小权限 key。
+7. **在线只产候选**：Hook 不做全局冲突仲裁与全量整理，统一交给离线 `memory-distill` skill；用评测集验证净收益（见 `12-lifecycle-and-evaluation/`）。
 
 > 反例警示：如果 SessionEnd 不加去重，每次会话都生成一份「某某问题解法」，两周后向量库里会有 20 份近似笔记，检索到的全是互相矛盾的历史版本。**闭环的前提是覆盖机制可靠。**
 

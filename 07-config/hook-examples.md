@@ -143,19 +143,23 @@ CLAUDE.md 和自动记忆是上下文，**不是强制配置**。要无条件执
 }
 ```
 
-沉淀链路（内容由 agent 生成，脚本负责强制校验）：
+沉淀链路（在线产候选 + 离线全量定稿）：
 
 ```
-SessionEnd hook
-  → 触发沉淀指令（只输出四类增量：用户纠正/新决策/踩坑解法/未完成任务）
+SessionEnd hook（在线）
+  → 触发沉淀指令（只输出四类候选：用户纠正/新决策/踩坑解法/未完成任务）
   → 脱敏校验（密钥/PII 正则，命中拒绝入库）
-  → 去重与单条覆盖检查（按规范键/标题查已有笔记，存在则更新）
-  → 写 Markdown 原子笔记 + frontmatter
-  → 同步到 AnythingLLM 对应 workspace 触发 embedding
-  → 更新 L2 MEMORY.md（如有偏好/纠正）
+  → 写入待沉淀队列（草稿区，带来源/日期/置信度/轨迹指针）
+  → 轻量去重标记（不做全局冲突仲裁）
+
+memory-distill skill（离线，定期/队列积压触发）
+  → 全量 ADD/UPDATE/DELETE/NOOP 决策与冲突仲裁
+  → 合并去重、结构整理、frontmatter 补全
+  → 定稿 L2/L3 并同步 AnythingLLM 触发 embedding
+  → 跑分层评测集 + 无记忆对照组，输出净收益报告
 ```
 
-> 用「触发指令」而非「脚本直接写死」：沉淀需要语义判断，hook 只保证**一定触发**。没有可靠去重/覆盖之前，不要开启自动沉淀。
+> 用「触发指令」而非「脚本直接写死」：沉淀需要语义判断，hook 只保证**一定触发候选捕获**。全局一致性与评测交给离线 `memory-distill` skill（见 `12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md`）；没有可靠覆盖之前，不要开启自动沉淀。
 
 ---
 

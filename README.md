@@ -6,16 +6,19 @@
 
 ## 核心思路
 
-记忆不是一个知识库，而是**四层 + 三套规则**：
+记忆不是一个知识库，而是**四层 + 六阶段生命周期 + 评测闭环**：
 
-- 四层：指令层（CLAUDE.md）→ 自动记忆层（auto memory）→ 知识库层（RAG）→ 共享层（多 agent / 企业）
-- 三套规则：**写入**（什么进哪层）、**检索**（每次从哪层取）、**淘汰**（什么该忘、怎么覆盖）
+- 四层：指令层（CLAUDE.md）→ 自动记忆层（auto memory）→ 知识库层（AnythingLLM + 混合检索）→ 共享层（多 agent / 企业）
+- 六阶段：捕获 → 存储 → 检索与蒸馏 → 维护演化（ADD/UPDATE/DELETE/NOOP）→ 遗忘 GC → 评测
+- 在线与离线分工：**Hook 负责开头取、卡住查、结尾产候选**；**`memory-distill` skill 负责全量沉淀、冲突仲裁、整理与评测回归**
 
 > 关键认知 1：上下文窗口变大解决的是"一次能放多少"，记忆层解决的是"该记什么、记多久、给谁看"，两者不是替代关系。
 >
 > 关键认知 2：**向量检索有天然劣势**（精确标识、否定/聚合、多跳、时序在原理上无解）。必须命中的信息（偏好/铁律/断点）走文件确定性加载，不进向量库概率召回；检索按查询类型分流，详见 `10-retrieval-paradigm`。
 >
 > 关键认知 3（2026-12 落地升级）：**Hook 是记忆循环的执行器**——会话开头取、卡住时查、会话结尾存，把「写入/检索/淘汰」从 agent 自觉变成事件强制触发；L3 本地载体选用 **AnythingLLM（内置 LanceDB）+ 混合检索校准**。详见 `11-hook-driven-memory`。
+>
+> 关键认知 4（生命周期完善）：**记忆必须可演化、可评测**。用 `{ADD, UPDATE, DELETE, NOOP}` 四原语替代模糊的「覆盖」，用离线 `memory-distill` skill 做全量治理，并用「无记忆对照组」量净收益与「记忆税」——没有评测，你不知道上线的是收益还是负担。详见 `12-lifecycle-and-evaluation`。
 
 ## 目录导航
 
@@ -39,6 +42,8 @@
 | [10-retrieval-paradigm/VECTOR-LIMITATIONS-AND-ALTERNATIVES.md](10-retrieval-paradigm/VECTOR-LIMITATIONS-AND-ALTERNATIVES.md) | **向量天然劣势与替代方案：按查询类型路由** | 答不准 |
 | [11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md](11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md) | **范式升级：Hook 驱动的记忆闭环（开头取/卡住查/结尾存）** | 全部、盲目探索卡住 |
 | [11-hook-driven-memory/anythingllm-config.md](11-hook-driven-memory/anythingllm-config.md) | **AnythingLLM 本地载体配置与混合检索真伪校准** | 答不准、沉淀 |
+| [12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md](12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md) | **六阶段生命周期、四操作原语、评测闭环与在线/离线分工** | 全部、过期/矛盾/净收益 |
+| [12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md](12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md) | **`memory-distill` skill 规范：全量沉淀/更新/整理/评测回归** | 记忆污染、知识库腐化 |
 
 ## 落地顺序（按见效速度）
 
@@ -47,7 +52,8 @@
 3. **P2**：把 `05-checkpoint` 协议接入 agent 的任务循环。
 4. **P3**：多 agent 场景按 `06-multi-agent` 选型并落地共享层。
 5. **贯穿全程的检索策略**：先读 `10-retrieval-paradigm` 理解向量边界，再按 `08-tech-selection` 的路由表选型，最后照 `09-implementation` 的阶段验收落地。
-6. **贯穿全程的触发机制**：按 `11-hook-driven-memory` 接入 Hook 闭环。顺序不可反：**先落稳 SessionEnd 沉淀 + 去重/覆盖，再做卡住检索，最后做 SessionStart 检索**。L3 载体见 `anythingllm-config.md`。
+6. **贯穿全程的触发机制**：按 `11-hook-driven-memory` 接入 Hook 闭环。顺序不可反：**先落稳 SessionEnd 候选沉淀 + 去重/覆盖，再做卡住检索，最后做 SessionStart 检索**。L3 载体见 `anythingllm-config.md`。
+7. **贯穿全程的治理与评测**：先跑「无记忆对照组」建立基线，再启用 `memory-distill` skill 定期全量沉淀与整理；每次变更后跑分层评测，净收益 ≤ 0 即收紧写入门控。见 `12-lifecycle-and-evaluation`。
 
 ## 合规红线
 
@@ -57,4 +63,4 @@
 
 ## 来源
 
-本方案基于 2026 年公开资料调研与实际落地迭代：Claude Code 官方 memory 文档、Agent 记忆层全景（Mem0 / Zep / Graphiti / Letta / Cognee / Sentra 等）、PARA + 原子化笔记 + 本地 Markdown 知识库实践、向量检索理论局限（ICLR 2026）与 AnythingLLM v1.21.0 / LanceDB 官方文档。选型结论见 `06-multi-agent/shared-memory-design.md` 与 `08-tech-selection/TECH-SELECTION.md`。
+本方案基于 2026 年公开资料调研与实际落地迭代：Claude Code 官方 memory 文档、Agent 记忆层全景（Mem0 / Zep / Graphiti / Letta / Cognee / Sentra 等）、PARA + 原子化笔记 + 本地 Markdown 知识库实践、向量检索理论局限（ICLR 2026）、AnythingLLM v1.21.0 / LanceDB 官方文档、Memory-R1（arXiv 2508.19828）与 2026 记忆生命周期/评测研究。选型结论见 `06-multi-agent/shared-memory-design.md` 与 `08-tech-selection/TECH-SELECTION.md`。
