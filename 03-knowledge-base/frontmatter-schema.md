@@ -27,6 +27,12 @@ status: current
 | `confidence` | 是 | `high` / `medium` / `low` | 生成时优先引用高可信内容 |
 | `scope` | 否 | PARA 目录名 | 作用域标注 |
 | `status` | 否 | `current` / `outdated` / `revising` | 淘汰标记 |
+| `fidelity` | 否 | `full` / `compressed` / `skeletal` / `trace` | 保真度阶梯，决定是否在活跃层/向量库（见 `13-memory-homeostasis`） |
+| `recurrence` | 否 | 整数 | 同类语义簇复现次数，写入门控依据（≥2 才升级为笔记） |
+| `last_accessed` | 否 | YYYY-MM-DD | 生存价值的时间衰减输入 |
+| `survival_score` | 否 | 浮点 | 容量降级排序依据 |
+| `archive_ref` | 否 | 路径 / doc_id | 冷链原始记录指针，支持验证性再结晶 |
+| `decision_critical` | 否 | `true` / `false` | 决策区分度硬保护，避免被降级 |
 
 ## confident 使用原则
 
@@ -41,3 +47,4 @@ agent 生成答案时应优先引用 high；引用 medium/low 时明确标注不
 - 结论变了：**更新原文 + updated 日期 + 必要时降级 confidence**，不要新建"修正版"笔记
 - 确实过时：标 `status: outdated`，保留历史但检索时排除
 - 这是"写操作支持单条覆盖"原则在文件层的落地
+- **容量超限**：优先可逆降级 `fidelity`（full → compressed → skeletal → trace）并移出 AnythingLLM 活跃 workspace，而不是物理删除；原始记录留在冷链供再结晶。详见 `13-memory-homeostasis/HOMEOSTASIS-POLICY.md`

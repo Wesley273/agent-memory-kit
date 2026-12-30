@@ -1,0 +1,179 @@
+# 记忆稳态策略配置（可执行基线）
+
+> 配套 `MEMORY-HOMEOSTASIS.md`。所有阈值为**示例基线**，请用你自己的查询分布与容量实测校准；不要照抄后当硬指标。
+>
+> 目标：把「无限增长」变成「有上限、可降级、可恢复、可观测」的稳态系统。
+
+---
+
+## 一、三层容量预算（先设边界）
+
+| 层 | 载体 | 建议上限（示例） | 80% 触发 | 100% 硬动作 |
+|---|---|---|---|---|
+| L1 指令 | CLAUDE.md / .claude/rules/ | 单文件 ≤8KB，总计 ≤25KB | 提醒分流到 skill / rules | 禁止新增，改现有条目 |
+| L2 自动记忆 | `MEMORY.md` | 200 行 / 25KB（Claude Code 原生截断线） | 合并同实体条目 | 低生存价值条目降级到 L3 |
+| L3 活跃知识 | 原子笔记 FULL + AnythingLLM 活跃 workspace | 按团队定，例如 500 篇 / 3000 chunk（起步可取当前规模的 1.2×） | 启动 `memory-distill` 区域重写 | 门禁：新候选只能进冷链，直到腾出配额 |
+| L3 冷链 | raw-log / Archive / TRACE 索引 | 不设上限（廉价存储） | — | 只保留溯源与再结晶材料，不进向量库 |
+
+**配置示例**（`memory-budget.yaml`）：
+
+```yaml
+budget:
+  l2_max_lines: 200
+  l2_max_kb: 25
+  l3_active_notes: 500
+  l3_active_chunks: 3000
+  demote_at_ratio: 0.80
+  admit_freeze_at_ratio: 1.00
+  raw_log_retention_days: 365   # 冷链原始记录至少保留一年，供再结晶
+```
+
+---
+
+## 二、状态机与保真度阶梯
+
+```
+raw_log（带时间戳原始记录，不入索引）
+   │ 满足写入门控（复现≥2 / 用户确认 / 重大决策 / 卡住解法）
+   ▼
+FULL ──降级──▶ COMPRESSED ──降级──▶ SKELETAL ──降级──▶ TRACE ──▶ 归档
+ ▲                                                        │
+ └────────────── 验证性再结晶（过 premises 校验） ◀─────────┘
+```
+
+| 字段 | 含义 | 取值 |
+|---|---|---|
+| `fidelity` | 当前保真度 | `full` / `compressed` / `skeletal` / `trace` |
+| `recurrence` | 同类语义簇复现次数 | 整数，≥2 才允许从 raw_log 升级 |
+| `last_accessed` | 最近被检索并判定有用的日期 | YYYY-MM-DD |
+| `survival_score` | 上次计算的生存价值 | 浮点 |
+| `archive_ref` | 冷链原始记录 / 归档路径指针 | 相对路径或 doc_id |
+
+**降级规则**：
+1. 按 `survival_score` 升序降级，直到活跃层 ≤80% 预算。
+2. **受保护条目不降级**：带 `decision_critical: true`、被 ≥3 篇笔记 `[[...]]` 引用、或处于冷启动保护期（入库 ≤14 天）。
+3. 降级即从 AnythingLLM 活跃 workspace 移除；COMPRESSED 可留在低优先级 workspace，SKELETAL/TRACE 只留元数据索引。
+4. **再结晶**：SKELETAL/TRACE 被连续命中 ≥2 次，或预算恢复时，从 `archive_ref` 重建；必须通过 `premises` 与来源一致性校验，且跑一次评测回归抽样。
+
+---
+
+## 三、生存价值评分（可直接实现）
+
+```
+U = ln(1 + recall_count) + v_new                 # v_new = 0.5，冷启动保护
+T_half = T_base + mu × ln(1 + recall_count)      # T_base = 30 天，mu = 20
+D = 1 / (1 + exp(beta × (days_since_last_access - T_half)))   # beta = 0.15
+R = max(0, 1 - 0.25 × verification_failures)
+B = 1 + 0.3 × bayesian_surprise                  # 高影响/反常事件加权
+C = decision_distinction                         # ∈ {0.5, 1.0, 2.0}
+
+survival_score = U × D × R × B × C
+```
+
+- `decision_distinction` 判定：问「把这条和同类条目合并成一句后，agent 的决策会不会变？」
+  - 会变（例如 `R-8` vs `R-80`、接口 v2 vs v3、两种互斥方案）→ `2.0`，强保护
+  - 不会变但仍是独立事实 → `1.0`
+  - 已被其他条目蕴含 → `0.5`，优先合并/降级
+- **硬门槛**：`R` 曾因验证失败归零、或 `status: outdated` 的条目不参与评分，直接降级。
+- 参数每季用「误降率」回标一次。
+
+---
+
+## 四、写入门控（SessionEnd / 卡住后）
+
+**在线 Hook 只做三件事，不做定稿**：
+
+1. 把原始带时间戳片段追加到 `raw-log/YYYY-MM.md`（含会话 ID、轨迹指针、脱敏后文本），**不调用 LLM 抽取、不进向量库**。
+2. 计算复现信号：规范键 + 轻量 embedding 查最近 30 天 raw_log，统计同类语义簇出现次数。
+3. 仅命中下列任一条件，才写入「待沉淀队列」供 `memory-distill` 定稿：
+
+| 准入条件 | 判定 | 来源 |
+|---|---|---|
+| 复现触发 | 同类语义簇 ≥2 次 | RecMem |
+| 用户确认 | 明确「记住 / 以后都这样」或用户纠正 | 原有规矩 |
+| 高业务价值 | 重大决策、线上事故、卡住后解法、部署变更 | 原有规矩 |
+| 前提变化 | 已有结论的 `premises` 失效 | StaleWorld 防护 |
+
+其余一律 `NOOP`，只留 raw_log。这条门控能把「每轮强制抽取」的 token 与噪声同时压下来。
+
+---
+
+## 五、AnythingLLM 索引对账与卫生
+
+### 5.1 文档注册表（必备）
+
+```sql
+CREATE TABLE doc_chunk_registry (
+  doc_id TEXT NOT NULL,
+  chunk_id TEXT NOT NULL,
+  content_hash TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'active',  -- active | deleted | superseded
+  fidelity TEXT NOT NULL DEFAULT 'full',
+  ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ,
+  PRIMARY KEY (doc_id, chunk_id)
+);
+```
+
+- `doc_id`：源文件路径 / 原子笔记规范键（**不要用自增 ID**）
+- `chunk_id`：`sha256(doc_id + 规范化chunk文本 + 文档内序号)`；未变则 no-op，避免重复 embedding
+- `content_hash`：整篇文档哈希，用于快速判断是否变化
+
+### 5.2 同步顺序（先加后删）
+
+```
+1. 计算新 chunk 集合 → 对比 registry → 得到 added / kept / removed
+2. 先 upsert added 到 AnythingLLM 对应 workspace
+3. 对 removed 先软删除（status='deleted', deleted_at=now，检索过滤排除）
+4. 宽限期（如 7 天）后硬删除文档 + 更新 registry
+5. 记录 added/kept/removed 计数；若 added==removed 且 kept==0，说明切分不稳定，告警
+```
+
+### 5.3 定期对账（每周）
+
+- 枚举源清单（本地活跃 Markdown）与 AnythingLLM workspace 文档清单
+- 找「幽灵文档」（索引有、源没有）与「孤儿 chunk」（registry 有、源没有）
+- 单次差异 >5% 时先人工确认再批量删，避免一次误删
+- 换 embedding 模型 → 全量 re-embed 并重建 registry（向量空间不通用）
+
+### 5.4 入库前冗余过滤
+
+- 重叠 chunk 去重：相邻 chunk 重复文本 >30% 则合并或缩小 overlap
+- 实体/主题冗余过滤：同一规范键 + 相同实体集的近似块只保留信息量最高的一篇（对应 arXiv:2604.24334 的 25%–36% 索引压缩）
+- 切分按标题/段落语义，中文 200–500 字，chunk 前置所属章节标题
+
+---
+
+## 六、`memory-distill` 的新增步骤
+
+在现有六步流程中插入两项（完整规范见 `12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md`）：
+
+- **步骤 2 之前**：消费 raw_log 并按写入门控筛出真正的候选；未命中门控的只累计复现计数。
+- **步骤 3 升级为「有界区域重写」**：按主题/任务族选 ≤30 条工作区域 → 只读证据 + 核查轨迹 → 合成替代集 supersede 原区域 → 原区域移入冷链。
+- **步骤 4.5 容量降级**：按 `survival_score` 降级到预算 80% 以下，同步 AnythingLLM 移除活跃 workspace 文档，写降级审计日志。
+- **步骤 5 增加对账**：执行 5.3，输出 missing / extra chunk 数。
+- **步骤 6 增加稳态指标**：净增长率、边际收益、误降率、记忆滞后、索引对账差异。
+
+---
+
+## 七、监控与告警阈值（示例）
+
+| 指标 | 计算周期 | 阈值 | 处置 |
+|---|---|---|---|
+| 活跃层占用率 | 每次写入后 | ≥80% / =100% | 启动降级 / 冻结准入 |
+| 周净增长率 | 每周 | 连续 2 周 >0 且净收益未升 | 收紧写入门控 |
+| 边际收益（每 100 条） | 每次评测 | ≤0 | 停止扩量，做区域重写 |
+| 误降率 | 月度 | >5% | 重标生存价值权重 |
+| 记忆滞后 | 每次容量恢复后 | >2pp | 检查冷链完整性与再结晶校验 |
+| 索引对账差异 | 每周 | ≠0 | 执行 diff 同步；>5% 先人工确认 |
+| 陈旧/降级命中率 | 每次评测 | 环比上升 | 前提复核或区域重写 |
+
+---
+
+## 八、最小启动清单（第一周只做这四件）
+
+- [ ] 给 L2 `MEMORY.md`、L3 活跃笔记数、AnythingLLM 活跃 chunk 数设硬上限
+- [ ] SessionEnd 改为「raw_log 追加 + 复现计数」，关掉每轮强制抽取
+- [ ] 建 `doc_chunk_registry`，把「插新不删旧」改成 diff 同步 + 软删除
+- [ ] 在 `memory-distill` 报告里加上净增长率、活跃占用率、索引对账差异三项

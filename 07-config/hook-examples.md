@@ -15,7 +15,7 @@ CLAUDE.md 和自动记忆是上下文，**不是强制配置**。要无条件执
 | 类型 | 触发时机 | 记忆职责 | 其他用途 |
 |---|---|---|---|
 | `SessionStart` | 会话开始 | **定向检索**：恢复项目上下文与历史决策 | 注入 CLAUDE.md |
-| `SessionEnd` / `Stop` | 会话结束 | **知识沉淀**：脱敏、去重、覆盖、写回知识库 | 写 checkpoint |
+| `SessionEnd` / `Stop` | 会话结束 | **原始记录 + 门控筛选**：脱敏追加 raw_log、计复现，命中门控才入待沉淀队列 | 写 checkpoint |
 | `PreToolUse` | 工具调用前 | 卡住计数与阻断盲试 | 拦截危险操作 |
 | `PostToolUse` | 工具调用后 | 更新卡住状态机（失败/无进展计数） | 自动格式化、日志 |
 | `PreCompact` | 上下文压缩前 | 保底 checkpoint，防信息丢失 | — |
@@ -143,23 +143,24 @@ CLAUDE.md 和自动记忆是上下文，**不是强制配置**。要无条件执
 }
 ```
 
-沉淀链路（在线产候选 + 离线全量定稿）：
+沉淀链路（在线留证 + 门控准入 + 离线全量定稿）：
 
 ```
-SessionEnd hook（在线）
-  → 触发沉淀指令（只输出四类候选：用户纠正/新决策/踩坑解法/未完成任务）
+SessionEnd hook（在线，≤几秒）
   → 脱敏校验（密钥/PII 正则，命中拒绝入库）
-  → 写入待沉淀队列（草稿区，带来源/日期/置信度/轨迹指针）
-  → 轻量去重标记（不做全局冲突仲裁）
+  → 追加带时间戳原始记录到 raw-log/YYYY-MM.md（不进向量库、不调 LLM 抽取）
+  → 复现计数（规范键 + 轻量 embedding 查近 30 天 raw_log）
+  → 仅命中写入门控（复现≥2 / 用户确认 / 重大决策 / 前提变化）才入待沉淀队列
+  → 活跃层占用 ≥100% 时冻结准入，只留 raw_log
 
 memory-distill skill（离线，定期/队列积压触发）
   → 全量 ADD/UPDATE/DELETE/NOOP 决策与冲突仲裁
-  → 合并去重、结构整理、frontmatter 补全
-  → 定稿 L2/L3 并同步 AnythingLLM 触发 embedding
-  → 跑分层评测集 + 无记忆对照组，输出净收益报告
+  → 有界区域重写（同主题 ≤30 条，supersede 原区域，原区域入冷链）
+  → 按 survival_score 降级到预算 80% 以下 + AnythingLLM 文档同步/对账
+  → 跑分层评测集 + 无记忆对照组，输出净收益与稳态指标报告
 ```
 
-> 用「触发指令」而非「脚本直接写死」：沉淀需要语义判断，hook 只保证**一定触发候选捕获**。全局一致性与评测交给离线 `memory-distill` skill（见 `12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md`）；没有可靠覆盖之前，不要开启自动沉淀。
+> 用「触发指令」而非「脚本直接写死」：沉淀需要语义判断，hook 只保证**原始证据一定留下、门控一定执行**。全局一致性、容量降级与评测交给离线 `memory-distill` skill（见 `12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md` 与 `13-memory-homeostasis/HOMEOSTASIS-POLICY.md`）。**不要每轮强制抽取定稿**——RecMem/LightMem/Mnemon 与 2605.12978 均证明这会同时推高成本与记忆损坏率。
 
 ---
 

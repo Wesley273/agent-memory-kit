@@ -16,9 +16,11 @@
 >
 > 关键认知 2：**向量检索有天然劣势**（精确标识、否定/聚合、多跳、时序在原理上无解）。必须命中的信息（偏好/铁律/断点）走文件确定性加载，不进向量库概率召回；检索按查询类型分流，详见 `10-retrieval-paradigm`。
 >
-> 关键认知 3（2026-12 落地升级）：**Hook 是记忆循环的执行器**——会话开头取、卡住时查、会话结尾存，把「写入/检索/淘汰」从 agent 自觉变成事件强制触发；L3 本地载体选用 **AnythingLLM（内置 LanceDB）+ 混合检索校准**。详见 `11-hook-driven-memory`。
+> 关键认知 3（2026-12 落地升级）：**Hook 是记忆循环的执行器**——会话开头取、卡住时查、会话结尾留证与门控，把「写入/检索/淘汰」从 agent 自觉变成事件强制触发；L3 本地载体选用 **AnythingLLM（内置 LanceDB）+ 混合检索校准**。详见 `11-hook-driven-memory` 与 `13-memory-homeostasis`。
 >
 > 关键认知 4（生命周期完善）：**记忆必须可演化、可评测**。用 `{ADD, UPDATE, DELETE, NOOP}` 四原语替代模糊的「覆盖」，用离线 `memory-distill` skill 做全量治理，并用「无记忆对照组」量净收益与「记忆税」——没有评测，你不知道上线的是收益还是负担。详见 `12-lifecycle-and-evaluation`。
+>
+> 关键认知 5（稳态治理）：**只进不出的记忆系统会熵增到失效**。四原语解决正确性，不解决容量；必须给每层设硬上限，用「原始记录留证 + 复现才巩固 + 可逆保真度降级（FULL→COMPRESSED→SKELETAL→TRACE）+ 有界区域重写 + 向量库对账」把无限增长变成稳态。详见 `13-memory-homeostasis`。
 
 ## 目录导航
 
@@ -40,10 +42,12 @@
 | [08-tech-selection/TECH-SELECTION.md](08-tech-selection/TECH-SELECTION.md) | 技术选型指导（记忆层/向量库/Embedding/RAG/部署） | 全部 |
 | [09-implementation/ROLLOUT-PLAN.md](09-implementation/ROLLOUT-PLAN.md) | 分阶段实施清单（版本/部署/验收标准） | 全部 |
 | [10-retrieval-paradigm/VECTOR-LIMITATIONS-AND-ALTERNATIVES.md](10-retrieval-paradigm/VECTOR-LIMITATIONS-AND-ALTERNATIVES.md) | **向量天然劣势与替代方案：按查询类型路由** | 答不准 |
-| [11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md](11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md) | **范式升级：Hook 驱动的记忆闭环（开头取/卡住查/结尾存）** | 全部、盲目探索卡住 |
+| [11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md](11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md) | **范式升级：Hook 驱动的记忆闭环（开头取/卡住查/结尾留证+门控）** | 全部、盲目探索卡住 |
 | [11-hook-driven-memory/anythingllm-config.md](11-hook-driven-memory/anythingllm-config.md) | **AnythingLLM 本地载体配置与混合检索真伪校准** | 答不准、沉淀 |
 | [12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md](12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md) | **六阶段生命周期、四操作原语、评测闭环与在线/离线分工** | 全部、过期/矛盾/净收益 |
 | [12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md](12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md) | **`memory-distill` skill 规范：全量沉淀/更新/整理/评测回归** | 记忆污染、知识库腐化 |
+| [13-memory-homeostasis/MEMORY-HOMEOSTASIS.md](13-memory-homeostasis/MEMORY-HOMEOSTASIS.md) | **范式升级：稳态预算、显式遗忘、可逆降级与索引卫生（2025–2026 论文）** | 原子笔记/memory/向量库无限增长 |
+| [13-memory-homeostasis/HOMEOSTASIS-POLICY.md](13-memory-homeostasis/HOMEOSTASIS-POLICY.md) | **稳态可执行配置：容量预算、生存价值公式、写入门控、索引对账** | 无限增长、检索稀释、陈旧命中 |
 
 ## 落地顺序（按见效速度）
 
@@ -54,6 +58,7 @@
 5. **贯穿全程的检索策略**：先读 `10-retrieval-paradigm` 理解向量边界，再按 `08-tech-selection` 的路由表选型，最后照 `09-implementation` 的阶段验收落地。
 6. **贯穿全程的触发机制**：按 `11-hook-driven-memory` 接入 Hook 闭环。顺序不可反：**先落稳 SessionEnd 候选沉淀 + 去重/覆盖，再做卡住检索，最后做 SessionStart 检索**。L3 载体见 `anythingllm-config.md`。
 7. **贯穿全程的治理与评测**：先跑「无记忆对照组」建立基线，再启用 `memory-distill` skill 定期全量沉淀与整理；每次变更后跑分层评测，净收益 ≤ 0 即收紧写入门控。见 `12-lifecycle-and-evaluation`。
+8. **贯穿全程的稳态控制**：先设容量硬上限并让 SessionEnd 只留证不强制抽取，再做向量库 diff 同步与对账，最后接入可逆降级与有界区域重写。见 `13-memory-homeostasis`。
 
 ## 合规红线
 
@@ -63,4 +68,4 @@
 
 ## 来源
 
-本方案基于 2026 年公开资料调研与实际落地迭代：Claude Code 官方 memory 文档、Agent 记忆层全景（Mem0 / Zep / Graphiti / Letta / Cognee / Sentra 等）、PARA + 原子化笔记 + 本地 Markdown 知识库实践、向量检索理论局限（ICLR 2026）、AnythingLLM v1.21.0 / LanceDB 官方文档、Memory-R1（arXiv 2508.19828）与 2026 记忆生命周期/评测研究。选型结论见 `06-multi-agent/shared-memory-design.md` 与 `08-tech-selection/TECH-SELECTION.md`。
+本方案基于 2025–2026 年公开资料调研与实际落地迭代：Claude Code 官方 memory 文档、Agent 记忆层全景（Mem0 / Zep / Graphiti / Letta / Cognee / Sentra 等）、PARA + 原子化笔记 + 本地 Markdown 知识库实践、向量检索理论局限（ICLR 2026）、AnythingLLM v1.21.0 / LanceDB 官方文档、Memory-R1（arXiv 2508.19828）与 2026 记忆生命周期/评测研究、以及稳态治理论文（CrystalMem、Auto-Dreamer、RecMem、LightMem、Mnemon、Darwinian Memory、DeMem、Microsoft Human-Inspired 等，完整清单见 `13-memory-homeostasis/MEMORY-HOMEOSTASIS.md`）。选型结论见 `06-multi-agent/shared-memory-design.md` 与 `08-tech-selection/TECH-SELECTION.md`。

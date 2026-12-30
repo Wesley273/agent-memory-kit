@@ -47,9 +47,11 @@
 - L3：按版本与时效更新，**写操作必须支持单条覆盖**
 - L4：事实带有效期窗口，变更时把旧事实置为历史而非删除
 
-### 4. 遗忘与 GC（什么该忘）
+### 4. 遗忘与 GC（什么该忘、怎么保持稳态）
 
 置信度 + TTL + 逻辑遗忘（标 `status: outdated` 而非物理删除）；原始记录与压缩视图分离；新记忆入库做冲突检测与仲裁。
+
+**第四次升级（稳态约束）**：四原语解决「正确性」，但不能阻止无限增长。每层必须有**容量硬上限**与超限时的确定性降级动作：原始记录进冷链（不入向量库）→ 复现才触发巩固 → 活跃层按生存价值沿 **FULL → COMPRESSED → SKELETAL → TRACE** 可逆降级 → 预算恢复时验证性再结晶；向量库用稳定 chunk ID + 墓碑 + 对账防止幽灵/孤儿 chunk。详见 `13-memory-homeostasis/`。
 
 ### 5. 评测（怎么证明有效）
 
@@ -78,4 +80,4 @@
 
 这样「开头取、卡住查、结束存」形成闭环，且**淘汰规则（单条覆盖）在自动沉淀链路里是硬门槛**——没有可靠覆盖，自动沉淀会制造记忆污染。完整设计见 `11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md`。
 
-**再升级：在线 Hook 与离线 `memory-distill` skill 分工**。Hook 只产出候选增量（受延迟预算约束，不做全局冲突仲裁）；`memory-distill` skill 定期做全量沉淀、四操作决策、冲突仲裁、结构整理、索引同步与评测回归。完整生命周期见 `12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md`，skill 规范见 `MEMORY-DISTILL-SKILL.md`。
+**再升级：在线 Hook 与离线 `memory-distill` skill 分工**。Hook 只写原始带时间戳记录 + 复现计数，命中写入门控才产候选增量（受延迟预算约束，不做全局冲突仲裁）；`memory-distill` skill 定期做四操作决策、有界区域重写、容量降级、索引同步与评测回归。完整生命周期见 `12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md`，skill 规范见 `MEMORY-DISTILL-SKILL.md`，稳态预算与显式遗忘见 `13-memory-homeostasis/`。
