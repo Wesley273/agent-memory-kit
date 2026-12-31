@@ -5,6 +5,8 @@
 > 生命周期定位见 `MEMORY-LIFECYCLE.md` 的阶段 4–6。本文件把 skill 的行为规范写清楚，便于团队复用、审计与迭代。
 >
 > 稳态升级：`memory-distill` 现在还承担**有界区域重写、容量降级与索引对账**，详见 `13-memory-homeostasis/HOMEOSTASIS-POLICY.md`。
+>
+> Token-space 升级：区域重写可在 **git worktree 并发分片**中执行，评测升级为**三方对照**，见 `14-token-space-learning/TOKEN-SPACE-POLICY.md`。
 
 ---
 
@@ -42,7 +44,7 @@
 2. **L2 自动记忆**：`MEMORY.md`（前 200 行 / 25KB 上限）
 3. **L3 知识库**：PARA 目录下的全部原子笔记与 frontmatter
 4. **AnythingLLM**：对应 workspace 的文档清单与向量状态
-5. **评测集与上次报告**：分层评测集、无记忆对照组基线、记忆税指标
+5. **评测集与上次报告**：分层评测集、三方对照（无记忆 / 纯轨迹搜索 / 蒸馏记忆）基线、记忆税指标
 
 ---
 
@@ -93,6 +95,8 @@ git tag "pre-distill-$(date +%Y%m%d-%H%M)"
 
 > 警示（arXiv:2605.12978）：LLM 反复压缩轨迹会让记忆效用先升后降甚至低于无记忆。**原始记录必须作为第一类证据不可变地保留**，重写只针对活跃层替代集，并且必须过步骤 6 的评测门禁。
 
+**并发分片（可选加速，见 `14-token-space-learning/TOKEN-SPACE-POLICY.md` 第三节）**：当待处理区域 ≥2 个时，按主题/任务族/时间窗切为多个有界区域，每个 subagent 在独立 git worktree 内执行上述重写，再 merge 回主分支；冲突生成仲裁清单交主 agent 或人工，**严禁 last-writer-wins 式整体覆盖**。并发度建议 2–4。
+
 ### 步骤 4：结构与元数据整理
 
 - 归位 PARA 目录（Projects / Areas / Resources / Archive + Inbox）
@@ -122,21 +126,22 @@ git tag "pre-distill-$(date +%Y%m%d-%H%M)"
 
 ### 步骤 6：评测回归与输出报告
 
-跑分层评测集（编号/改写/约束/列全/时序更新/矛盾消解/证据缺失）+ **无记忆对照组**：
+跑分层评测集（编号/改写/约束/列全/时序更新/矛盾消解/证据缺失）+ **三方对照组**（A 无记忆 / B 纯轨迹搜索 / C 蒸馏记忆）：
 
 ```
-净收益 = 有记忆组正确率 − 无记忆组正确率
-记忆税 = 有记忆组答错而无记忆组答对的题目占比
+净收益   = C 组正确率 − A 组正确率
+蒸馏增量 = C 组正确率 − B 组正确率
+记忆税   = C 组答错而 A 组答对的题目占比
 ```
 
 **输出四份产物**：
 1. `变更清单`：ADD/UPDATE/DELETE/NOOP 各多少条，附具体路径
 2. `冲突仲裁记录`：自动仲裁 + 待人工确认
-3. `评测报告`：分组正确率、净收益、记忆税、过期命中率、冲突条目数
+3. `评测报告`：分组正确率、净收益、蒸馏增量、记忆税、卫生四维（adherence / retrieval / generalization / hygiene）、过期命中率、冲突条目数
 4. `健康度趋势`：与上次对比（活跃笔记数、向量 chunk 数、重复率、保真度、延迟）
 5. `稳态指标`：周净增长率、边际收益（每 100 条的评测变化）、误降率、记忆滞后、索引对账差异数与降级清单
 
-> 决策规则：若净收益 ≤ 0、记忆税上升或边际收益 ≤ 0，本批次标记为「需复审」，收紧写入门控或回滚高置信度变更，**不要继续扩量**。
+> 决策规则：若净收益 ≤ 0、**蒸馏增量 ≤ 0**、记忆税上升或边际收益 ≤ 0，本批次标记为「需复审」，收紧写入门控或回滚高置信度变更，**不要继续扩量**。
 
 ---
 
@@ -167,10 +172,10 @@ git tag "pre-distill-$(date +%Y%m%d-%H%M)"
 | 覆盖可靠 | 同一事实只有一条当前有效版本，无新旧并存 |
 | 元数据 | 笔记 frontmatter 完整率 100%，可追溯原始来源 |
 | 索引同步 | AnythingLLM 文档与本地 Markdown 一致，抽样查询命中 |
-| 评测 | 净收益 > 0，记忆税不高于上批次，过期命中率下降 |
+| 评测 | 净收益 > 0、蒸馏增量 > 0，记忆税不高于上批次，过期命中率下降 |
 | 稳态 | 活跃层 ≤80% 预算、raw_log 与活跃层分离、索引对账差异为 0、误降率 ≤5% |
 | 可回滚 | 有快照 tag 与变更清单，能在单批次内还原；冷链原始记录完整支持再结晶 |
 
 ## 来源
 
-规范依据：Memory-R1 的 `{ADD, UPDATE, DELETE, NOOP}` 操作原语与结果驱动评测；2026 Agent 记忆生命周期研究与稳态论文（Auto-Dreamer 区域重写、CrystalMem 可逆保真度、RecMem/LightMem/Mnemon 延迟巩固、arXiv:2605.12978 巩固失效警示、Darwinian Memory 生存价值、DeMem 决策中心压缩、Memory Tax / StaleWorld）；以及落地实践中的 `memory-distill` skill。
+规范依据：Memory-R1 的 `{ADD, UPDATE, DELETE, NOOP}` 操作原语与结果驱动评测；2026 Agent 记忆生命周期研究与稳态论文（Auto-Dreamer 区域重写、CrystalMem 可逆保真度、RecMem/LightMem/Mnemon 延迟巩固、arXiv:2605.12978 巩固失效警示、Darwinian Memory 生存价值、DeMem 决策中心压缩、Memory Tax / StaleWorld）；Letta Context Repositories（worktree 并发）与 FrontierMemory（三方对照）；以及落地实践中的 `memory-distill` skill。

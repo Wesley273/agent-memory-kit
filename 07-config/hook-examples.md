@@ -21,6 +21,8 @@ CLAUDE.md 和自动记忆是上下文，**不是强制配置**。要无条件执
 | `PreCompact` | 上下文压缩前 | 保底 checkpoint，防信息丢失 | — |
 
 > 说明：「卡住」不是原生单一 hook 事件，需由 `PreToolUse` / `PostToolUse` 挂一个轻量状态计数器实现（见示例 3）。具体事件名以你所用 agent 的 hook 规范为准，以下为配置骨架。
+>
+> 双层保险（第五次升级）：L2 常驻的「检索线索表」让 agent 主动想起何时查什么；Hook 计数器在它没想起来时强制打断。两者互补，详见 `14-token-space-learning/TOKEN-SPACE-POLICY.md`。
 
 ---
 
@@ -157,7 +159,7 @@ memory-distill skill（离线，定期/队列积压触发）
   → 全量 ADD/UPDATE/DELETE/NOOP 决策与冲突仲裁
   → 有界区域重写（同主题 ≤30 条，supersede 原区域，原区域入冷链）
   → 按 survival_score 降级到预算 80% 以下 + AnythingLLM 文档同步/对账
-  → 跑分层评测集 + 无记忆对照组，输出净收益与稳态指标报告
+  → 跑分层评测集 + 三方对照（无记忆/纯轨迹搜索/蒸馏记忆），输出净收益、蒸馏增量与稳态指标报告
 ```
 
 > 用「触发指令」而非「脚本直接写死」：沉淀需要语义判断，hook 只保证**原始证据一定留下、门控一定执行**。全局一致性、容量降级与评测交给离线 `memory-distill` skill（见 `12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md` 与 `13-memory-homeostasis/HOMEOSTASIS-POLICY.md`）。**不要每轮强制抽取定稿**——RecMem/LightMem/Mnemon 与 2605.12978 均证明这会同时推高成本与记忆损坏率。

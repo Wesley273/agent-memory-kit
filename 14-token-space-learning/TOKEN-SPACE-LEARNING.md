@@ -1,0 +1,122 @@
+# Token-Space 学习：Letta 范式对照与可吸收机制（第五次范式升级）
+
+> 定位：本文件不推翻前四次升级，而是给「四层 + Hook 闭环 + 生命周期评测 + 稳态预算」补上**常驻记忆的主动治理**与**离线学习的三条工程路径**。
+>
+> 触发来源：2026-12 对 Letta（原 MemGPT）2025–2026 范式的系统性对照评估。结论是**借鉴机制，不换运行时**——Letta 做「记忆即运行时」，本 kit 做「记忆即知识体系 + 治理」，两者互补而非替代。
+
+---
+
+## 一、Letta 范式两年演进（对照坐标）
+
+| 时间 | 进展 | 与本 kit 的关系 |
+|---|---|---|
+| 2023.10 | MemGPT：上下文当 RAM、外部存储当磁盘，函数调用做 page in/out | 对应 L1/L2 常驻 + L3 按需检索的分层思想 |
+| 2025.04 | Sleep-time Compute（arXiv:2504.13171）：空闲期预计算 learned context，测试时计算量约降 5× | 对应离线 `memory-distill`，但其「后台 companion agent 共享常驻块」更彻底 |
+| 2025.08 | *Is a Filesystem All You Need?*：纯文件 + grep 在 LoCoMo 74.0%（gpt-4o-mini） | **佐证本 kit 的纯 Markdown 路线**，同时提醒「agent 会用文件工具」比检索机制更关键 |
+| 2025.09–10 | Memory Omni-Tool + Sleeptime Agent（默认每 5 步异步更新共享 blocks） | 后台整合从「定时脚本」变成「共享常驻记忆的异步 agent」 |
+| 2026.02 | Context Repositories / MemFS：git 版本化记忆目录 + 渐进披露 + 内置 reflection / defragmentation skills | **与本 kit 高度重合**，但多了「动态 pin/unpin」与「worktree 并发」 |
+| 2026.04 | Context Constitution：写给 agent 看的宪法，授权 agent 重写自身 system prompt | ⚠️ 企业内审计风险高，本 kit **不采纳** |
+| 2026.06 | Memory Models / Red-teaming Context Constitution：模型仍认同自身「短暂性」，prompt 修不好 | 提醒别高估「靠提示词让 agent 自我进化」 |
+| 2026.10 | FrontierMemory：首个 memory-native 基准，测「记忆是否让下游任务变好」 | **值得吸收的评测升维** |
+| 2026.12 | *Is Trajectory Search All You Need for Agent Memory?* + Swarm Harnesses | **最关键的新证据**，见下节 |
+
+---
+
+## 二、Search vs Dreaming：与上轮稳态范式的互补（最重要）
+
+上一轮 `13-memory-homeostasis` 引用 arXiv:2605.12978 得出「原始情节必须不可变留证、巩固要显式门控」，容易被误读成「留证就够了，别急着蒸馏」。Letta 2026-12 的对照实验把这件事讲清楚了：
+
+| 策略 | FrontierMemory 通过率 | 单任务成本 |
+|---|---|---|
+| Dreaming（离线蒸馏出记忆） | 91.1% / 86.7% / 71.1%（不同记忆模型） | $3.72 / $3.14 / $2.92 |
+| 纯轨迹搜索（raw trajectory search） | 66.7% | $4.28 |
+| 低推理预算：Dreaming vs 搜索 | **46.7% / 64.4% vs 4.4%** | — |
+
+**结论不是二选一，而是分工**：
+
+- `raw_log` 留证是**冷链材料**（防记忆滞后、供再结晶），**不能拿「现场搜轨迹」当记忆**——低推理预算下 agent 根本意识不到该搜什么，纯搜索几乎失效。
+- 活跃层必须靠**门控蒸馏**（`memory-distill` skill / Dreaming），让结论常驻上下文、无需检索就能改变行为。
+- 但同一研究给出硬警告：**"Bad dreams are worse than no dreams"**——弱模型产出的记忆不如直接搜原始轨迹。这与 arXiv:2605.12978「巩固反而把记忆改坏」完全一致，所以**蒸馏必须过评测门禁**（净收益 ≤ 0 即回滚）。
+
+> 口径提醒：FrontierMemory 系 Letta 自家基准与自报数据，基准与 harness 与其他系统不可直接横比；这里取的是**机制结论**（常驻蒸馏 > 纯搜索；差记忆 < 不蒸馏），不是具体分数。
+
+---
+
+## 三、四条可吸收机制
+
+### 1. 常驻记忆的第二职能：检索触发器
+
+本 kit 原先对 L1/L2 的定位是「必须命中的信息确定性加载，不进向量库概率召回」。Letta 补了一个更值钱的职能：**always-in-context 的顶层 `MEMORY.md` 与 skill 描述，不只提供内容，还告诉 agent「什么时候该去检索什么」**。
+
+落地含义：
+- L2 除偏好/铁律外，增加一段简短的**「检索线索表」**：哪类问题该查 L3 的哪个 workspace、哪些精确标识走词法路由、哪些事实要查 L4。
+- 这与 `11-hook-driven-memory` 的卡住检测形成双层保险：常驻线索让 agent 主动想起来查，Hook 计数器在它没想起来时强制打断。
+
+### 2. 渐进披露 + 动态 pin / unpin
+
+MemFS 把目录树常驻 system prompt，文件名与 frontmatter `description` 充当导航信号；`system/` 目录中的文件被完整加载，agent 可自主把文件移入/移出 `system/` 来控制常驻上下文。
+
+落地含义：本 kit 的 L1/L2 目前是固定文件集，接入**动态升降级**后：
+- 高频命中、稳态价值高的笔记 → pin 进常驻区（L2 的索引段）
+- 连续 N 次未命中或过期 → unpin 回 L3 按需检索，再按 `13-memory-homeostasis` 的保真度阶梯降级
+- 常驻区总量受 L2 字符硬上限约束（见 `HOMEOSTASIS-POLICY.md`），**pin 必须先 unpin**，不突破预算
+
+### 3. git worktree 并发 memory swarm
+
+MemFS 用 git worktree 让多个 memory subagent 各自在隔离分支处理一段历史/一个主题，再 merge 回主记忆；FrontierMemory 上 swarm 达 82.2%，高于单 agent harness。
+
+落地含义：`memory-distill` 的全量整理从单线程升级为**分片并行**：
+- 按主题/任务族/时间窗切分待沉淀队列与知识库区域
+- 每个 subagent 在独立 worktree 内做四操作决策与有界区域重写
+- 冲突按 git 合并流程暴露，由主 agent 或人工仲裁，**禁止静默 last-writer-wins**
+- 与 `13-memory-homeostasis` 的「有界区域重写（≤30 条/次）」天然契合：每个 worktree 就是一个有界区域
+
+### 4. 评测升维：三方对照 + 四维记忆卫生
+
+把 `12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md` 的「无记忆对照组」升级为**三方对照**：
+
+| 组 | 配置 | 回答什么问题 |
+|---|---|---|
+| A 无记忆 | 仅当前上下文 + 基础指令 | 基线 |
+| B 纯轨迹搜索 | 只给原始 `raw_log` / 历史文件 + 检索工具 | 留证本身值多少 |
+| C 蒸馏记忆 | 完整链路（L1/L2 + L3 蒸馏） | 加工是否带来**净增量** |
+
+判别规则：**C − A > 0** 才算有收益；**C − B ≤ 0** 说明蒸馏白做了（增加成本却不如直接搜原始记录），应收紧写入门控或回滚本批次蒸馏。
+
+同时引入 Context-Bench V2 的四维记忆卫生监控：**adherence**（是否遵循记忆）、**retrieval**（该查时是否查到）、**generalization**（能否迁移到新任务）、**hygiene**（是否产生重复/冲突/陈旧条目）。
+
+---
+
+## 四、明确不照搬的边界
+
+| 不采纳项 | 原因 |
+|---|---|
+| 整套迁入 Letta runtime | 需托管服务进程 + Postgres，且要推翻现有 Hook + AnythingLLM 链路；迁移与调试黑盒成本高于收益 |
+| Context Constitution / agent 自改 system prompt | 企业内可审计性与合规风险；跨模型身份延续无 benchmark 支撑；红队报告显示模型仍认同自身短暂性，prompt 修不好 |
+| 无门控自编辑 memory blocks | 社区已知 block bloat、silent overwrite、poisoned consolidation、并发覆盖；与本 kit 的写入门控 + 复现才巩固直接冲突 |
+| LoCoMo 分数横比 | 74.0%（Letta 文件+grep）、68.5%（Mem0 图版）、92.5%（Mem0 自报）、66.9%（第三方复现）口径不一，且 Letta 强结论多来自自家基准，不可当选型依据 |
+
+**口径纪律**：引用任何记忆系统分数必须带「谁测的、怎么测的、自报还是独立复现」。本 kit 只吸收机制，不引用跨系统分数作决策依据。
+
+---
+
+## 五、与既有范式的关系
+
+| 升级 | 核心回答 | 文件 |
+|---|---|---|
+| 初版 | 记忆怎么组织、怎么分层 | `00-architecture/` |
+| 第二次 | **何时**检索与沉淀 | `11-hook-driven-memory/` |
+| 第三次 | 记忆怎么**演化**、怎么证明**有效** | `12-lifecycle-and-evaluation/` |
+| 第四次 | 记忆怎么**不无限膨胀** | `13-memory-homeostasis/` |
+| **第五次（本文件）** | **常驻记忆如何主动引导检索、离线学习如何并行且可证明优于纯留证** | `14-token-space-learning/` |
+
+> 一句话总括更新：**Hook 负责在线的「取与留证」，常驻记忆同时充当「检索触发器」，memory-distill 负责离线的「炼、治与降级」（可 worktree 并行），三方对照评测回答「蒸馏是否真的优于纯留证」，稳态预算回答「系统会不会被自己的记忆撑死」。**
+
+可执行配置见 `TOKEN-SPACE-POLICY.md`。
+
+## 六、来源
+
+- MemGPT: *Towards LLMs as Operating Systems*（2023.10）；Sleep-time Compute, arXiv:2504.13171（2025.04）
+- Letta: *Benchmarking AI Agent Memory: Is a Filesystem All You Need?*（2025.08）；*Context Repositories: Git-Based Memory for Coding Agents*（2026.02）；*Context Constitution*（2026.04）；*Red-Teaming the Context Constitution*（2026.06）
+- Letta: *FrontierMemory*（2026.10）；*Evaluating Memory in Production Agents / Context-Bench V2*（2026.07）；*Is Trajectory Search All You Need for Agent Memory?*（2026.12）；*Swarm Harnesses*（2026.12）
+- 互补证据：arXiv:2605.12978（巩固效用先升后降、原始情节须留证）、CrystalMem（arXiv:2608.00303）

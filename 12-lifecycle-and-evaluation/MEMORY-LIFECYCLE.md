@@ -7,6 +7,8 @@
 > 配套：`MEMORY-DISTILL-SKILL.md`（离线 skill 规范）、`11-hook-driven-memory/`（在线 Hook）、`10-retrieval-paradigm/`（按查询类型路由）。
 >
 > 后续升级（稳态）：本文件定义的六阶段解决「记得对」，但活跃层无容量上限仍会无限增长；第四次升级补入写入门控、稳态预算、可逆保真度阶梯与索引对账，见 `13-memory-homeostasis/`。
+>
+> 后续升级（token-space）：第五次升级把评测从「无记忆双组对照」扩为「无记忆 / 纯轨迹搜索 / 蒸馏记忆」三方对照，并支持 worktree 并发蒸馏，见 `14-token-space-learning/`。
 
 ---
 
@@ -37,7 +39,7 @@ Memory-R1 的贡献正好对应这两点：
 | **3. 检索与蒸馏（Retrieve & Distill）** | 按查询类型路由召回 → 主动过滤出最小充分子集 | 在线 | Hook + agent | 混合检索 + 重排 + **记忆蒸馏**；注入 ≤2KB/4–6 条 |
 | **4. 维护与演化（Maintain）** | 对每条新事实执行 ADD / UPDATE / DELETE / NOOP；周期性有界区域重写 | 离线为主 | **`memory-distill` skill** | 合并优先于新增；写入门控；冲突仲裁；supersede 原区域 |
 | **5. 遗忘与 GC（Forget）** | 置信度 + TTL + 生存价值 + 可逆保真度降级 + 索引对账 | 离线 | `memory-distill` skill | 容量硬上限；FULL→COMPRESSED→SKELETAL→TRACE；不轻易物理删除 |
-| **6. 评测（Evaluate）** | 分层评测集 + 无记忆对照组 + 记忆税 + 稳态指标 | 离线（定期/变更前后） | `memory-distill` skill | 结果驱动，量净收益与边际收益，而非仅召回率 |
+| **6. 评测（Evaluate）** | 分层评测集 + 三方对照 + 记忆税 + 稳态指标 | 离线（定期/变更前后） | `memory-distill` skill | 结果驱动，量净收益、蒸馏增量与边际收益，而非仅召回率 |
 
 > 阶段 4/5/6 是「玩具」与「能长期运行系统」的分水岭。只做捕获和检索，知识库会随会话数线性腐化。
 
@@ -120,15 +122,18 @@ Memory-R1 的「记忆蒸馏」与我们的 `memory-distill` skill 是两件事�
 
 ## 六、评测闭环（新增的核心环节）
 
-### 6.1 必须有「无记忆对照组」
+### 6.1 必须有「三方对照组」（第五次升级）
 
-每次评测至少跑两组：
+每次评测至少跑三组：
 - **A 组（无记忆）**：只给 agent 当前上下文与基础指令，不注入 L2/L3 检索结果
-- **B 组（有记忆）**：完整链路
+- **B 组（纯轨迹搜索）**：只给原始 `raw_log` / 历史文件 + 检索工具，不注入蒸馏记忆
+- **C 组（蒸馏记忆）**：完整链路（L1/L2 + L3 蒸馏）
 
-**净收益 = B 组正确率 − A 组正确率**。
-- 净收益 ≤ 0 → 记忆体系在该类查询上产生「记忆税」，应收紧写入门控或调整检索/蒸馏，而不是加更多记忆
-- 这是唯一能回答「记忆到底有没有让 agent 变强」的方法
+**净收益 = C − A；蒸馏增量 = C − B**。
+- `C − A ≤ 0` → 记忆产生「记忆税」，应收紧写入门控或调整检索/蒸馏
+- `C − B ≤ 0` → **蒸馏白做了**：加工成本高于直接搜原始留证，回滚高置信度蒸馏变更、复查门控（依据：Letta 2026-12 *Is Trajectory Search All You Need for Agent Memory?*，Dreaming 优于纯搜索，但「bad dreams are worse than no dreams」）
+- 低推理预算场景单独测一组：这里是常驻蒸馏相对纯搜索优势最大的区间
+- 这是唯一能同时回答「记忆有没有用」和「加工有没有用」的方法
 
 ### 6.2 分层评测集（不只是召回率）
 
@@ -153,6 +158,7 @@ Memory-R1 的「记忆蒸馏」与我们的 `memory-distill` skill 是两件事�
 - **冲突条目数**：同主题互相矛盾的笔记对数（应持续下降）
 - **成本**：索引构建时间、Hook 检索延迟、token 消耗
 - **稳态（见 `13-memory-homeostasis`）**：活跃层占用率、周净增长率、边际收益（每 100 条笔记的评测变化）、误降率、记忆滞后、索引对账差异
+- **记忆卫生四维（见 `14-token-space-learning`）**：`adherence`（是否遵循记忆）、`retrieval`（该查时是否查到）、`generalization`（能否迁移到新任务）、`hygiene`（重复/冲突/陈旧条目）
 
 ### 6.4 对抗静默漂移：读取时前提复核
 
@@ -171,8 +177,9 @@ StaleWorld 评测显示，当底层数据/API 静默变化时，旧记忆仍被�
 | 第二次升级 | **何时**检索与沉淀 | Hook 三触发点（开头取/卡住查/结尾存）+ AnythingLLM 载体 |
 | 第三次升级 | 记忆怎么**演化**、怎么证明**有效** | 六阶段生命周期 + 四操作原语 + 在线/离线分工 + `memory-distill` skill + 评测闭环 |
 | 第四次升级 | 记忆怎么**不无限膨胀** | 写入门控 + 稳态预算 + 可逆保真度阶梯 + 有界区域重写 + 索引对账（`13-memory-homeostasis`） |
+| 第五次升级 | 常驻记忆如何**主动引导检索**、离线学习如何**并行且可证明优于纯留证** | 检索线索表 + 动态 pin/unpin + worktree 并发蒸馏 + 三方对照评测（`14-token-space-learning`） |
 
-> 一句话总括：**Hook 负责在线的「取与留证」，memory-distill 负责离线的「炼、治与降级」，评测回答「有没有净收益」，稳态预算回答「系统会不会被自己的记忆撑死」。**
+> 一句话总括：**Hook 负责在线的「取与留证」，常驻记忆兼作「检索触发器」，memory-distill 负责离线的「炼、治与降级」（可 worktree 并行），三方对照回答「蒸馏是否真的优于纯留证」，稳态预算回答「系统会不会被自己的记忆撑死」。**
 
 ## 八、来源
 
@@ -180,3 +187,4 @@ StaleWorld 评测显示，当底层数据/API 静默变化时，旧记忆仍被�
 - *Are We Ready For An Agent-Native Memory System?*（12 系统四模块评测，局部维护 vs 全局重组）
 - *Memory Tax* / MemTrapBench / StaleWorld（2026 记忆净收益、错误记忆扭曲推理、静默漂移）
 - 《Agent 的记忆：从无状态模型到持久心智》（抽取/存储/检索/更新与遗忘四阶段；合并优先于新增；原始记录与压缩视图分离）
+- Letta: *FrontierMemory*（2026.10）、*Context-Bench V2*（2026.07）、*Is Trajectory Search All You Need for Agent Memory?*（2026.12）、*Context Repositories*（2026.02）——对照与评测升维见 `14-token-space-learning/TOKEN-SPACE-LEARNING.md`

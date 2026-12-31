@@ -18,9 +18,11 @@
 >
 > 关键认知 3（2026-12 落地升级）：**Hook 是记忆循环的执行器**——会话开头取、卡住时查、会话结尾留证与门控，把「写入/检索/淘汰」从 agent 自觉变成事件强制触发；L3 本地载体选用 **AnythingLLM（内置 LanceDB）+ 混合检索校准**。详见 `11-hook-driven-memory` 与 `13-memory-homeostasis`。
 >
-> 关键认知 4（生命周期完善）：**记忆必须可演化、可评测**。用 `{ADD, UPDATE, DELETE, NOOP}` 四原语替代模糊的「覆盖」，用离线 `memory-distill` skill 做全量治理，并用「无记忆对照组」量净收益与「记忆税」——没有评测，你不知道上线的是收益还是负担。详见 `12-lifecycle-and-evaluation`。
+> 关键认知 4（生命周期完善）：**记忆必须可演化、可评测**。用 `{ADD, UPDATE, DELETE, NOOP}` 四原语替代模糊的「覆盖」，用离线 `memory-distill` skill 做全量治理，并用「三方对照（无记忆 / 纯轨迹搜索 / 蒸馏记忆）」量净收益、蒸馏增量与「记忆税」——没有评测，你不知道上线的是收益还是负担。详见 `12-lifecycle-and-evaluation`。
 >
 > 关键认知 5（稳态治理）：**只进不出的记忆系统会熵增到失效**。四原语解决正确性，不解决容量；必须给每层设硬上限，用「原始记录留证 + 复现才巩固 + 可逆保真度降级（FULL→COMPRESSED→SKELETAL→TRACE）+ 有界区域重写 + 向量库对账」把无限增长变成稳态。详见 `13-memory-homeostasis`。
+>
+> 关键认知 6（Token-space 学习，Letta 对照）：**留证 ≠ 拿现场搜索当记忆**。冷链 `raw_log` 是再结晶材料，活跃层仍要靠门控蒸馏；L2 常驻记忆兼作「检索触发器」，离线蒸馏可用 git worktree 并发分片，评测须用「无记忆 / 纯轨迹搜索 / 蒸馏记忆」三方对照证明加工增量。借鉴机制，不迁入 Letta runtime。详见 `14-token-space-learning`。
 
 ## 目录导航
 
@@ -48,6 +50,8 @@
 | [12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md](12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md) | **`memory-distill` skill 规范：全量沉淀/更新/整理/评测回归** | 记忆污染、知识库腐化 |
 | [13-memory-homeostasis/MEMORY-HOMEOSTASIS.md](13-memory-homeostasis/MEMORY-HOMEOSTASIS.md) | **范式升级：稳态预算、显式遗忘、可逆降级与索引卫生（2025–2026 论文）** | 原子笔记/memory/向量库无限增长 |
 | [13-memory-homeostasis/HOMEOSTASIS-POLICY.md](13-memory-homeostasis/HOMEOSTASIS-POLICY.md) | **稳态可执行配置：容量预算、生存价值公式、写入门控、索引对账** | 无限增长、检索稀释、陈旧命中 |
+| [14-token-space-learning/TOKEN-SPACE-LEARNING.md](14-token-space-learning/TOKEN-SPACE-LEARNING.md) | **第五次范式升级：Letta 对照、Search vs Dreaming、四条可吸收机制与不照搬边界** | 检索触发、离线学习效率、评测升维 |
+| [14-token-space-learning/TOKEN-SPACE-POLICY.md](14-token-space-learning/TOKEN-SPACE-POLICY.md) | **可执行规范：检索线索表、动态 pin/unpin、worktree 并发蒸馏、三方对照评测** | 主动检索、蒸馏提速、证明加工净收益 |
 
 ## 落地顺序（按见效速度）
 
@@ -57,8 +61,9 @@
 4. **P3**：多 agent 场景按 `06-multi-agent` 选型并落地共享层。
 5. **贯穿全程的检索策略**：先读 `10-retrieval-paradigm` 理解向量边界，再按 `08-tech-selection` 的路由表选型，最后照 `09-implementation` 的阶段验收落地。
 6. **贯穿全程的触发机制**：按 `11-hook-driven-memory` 接入 Hook 闭环。顺序不可反：**先落稳 SessionEnd 候选沉淀 + 去重/覆盖，再做卡住检索，最后做 SessionStart 检索**。L3 载体见 `anythingllm-config.md`。
-7. **贯穿全程的治理与评测**：先跑「无记忆对照组」建立基线，再启用 `memory-distill` skill 定期全量沉淀与整理；每次变更后跑分层评测，净收益 ≤ 0 即收紧写入门控。见 `12-lifecycle-and-evaluation`。
+7. **贯穿全程的治理与评测**：先跑「三方对照」建立基线，再启用 `memory-distill` skill 定期全量沉淀与整理；每次变更后跑分层评测，净收益或蒸馏增量 ≤ 0 即收紧写入门控。见 `12-lifecycle-and-evaluation`。
 8. **贯穿全程的稳态控制**：先设容量硬上限并让 SessionEnd 只留证不强制抽取，再做向量库 diff 同步与对账，最后接入可逆降级与有界区域重写。见 `13-memory-homeostasis`。
+9. **贯穿全程的 token-space 治理**：先写 L2 检索线索表并跑三方对照基线，再制度化动态 pin/unpin，最后在 `memory-distill` 试点 worktree 并发分片。见 `14-token-space-learning`。
 
 ## 合规红线
 
@@ -68,4 +73,4 @@
 
 ## 来源
 
-本方案基于 2025–2026 年公开资料调研与实际落地迭代：Claude Code 官方 memory 文档、Agent 记忆层全景（Mem0 / Zep / Graphiti / Letta / Cognee / Sentra 等）、PARA + 原子化笔记 + 本地 Markdown 知识库实践、向量检索理论局限（ICLR 2026）、AnythingLLM v1.21.0 / LanceDB 官方文档、Memory-R1（arXiv 2508.19828）与 2026 记忆生命周期/评测研究、以及稳态治理论文（CrystalMem、Auto-Dreamer、RecMem、LightMem、Mnemon、Darwinian Memory、DeMem、Microsoft Human-Inspired 等，完整清单见 `13-memory-homeostasis/MEMORY-HOMEOSTASIS.md`）。选型结论见 `06-multi-agent/shared-memory-design.md` 与 `08-tech-selection/TECH-SELECTION.md`。
+本方案基于 2025–2026 年公开资料调研与实际落地迭代：Claude Code 官方 memory 文档、Agent 记忆层全景（Mem0 / Zep / Graphiti / Letta / Cognee / Sentra 等）、PARA + 原子化笔记 + 本地 Markdown 知识库实践、向量检索理论局限（ICLR 2026）、AnythingLLM v1.21.0 / LanceDB 官方文档、Memory-R1（arXiv 2508.19828）与 2026 记忆生命周期/评测研究、以及稳态治理论文（CrystalMem、Auto-Dreamer、RecMem、LightMem、Mnemon、Darwinian Memory、DeMem、Microsoft Human-Inspired 等，完整清单见 `13-memory-homeostasis/MEMORY-HOMEOSTASIS.md`）、Letta/MemGPT 2025–2026 范式与 FrontierMemory / Context-Bench V2 / *Is Trajectory Search All You Need for Agent Memory?*（见 `14-token-space-learning/TOKEN-SPACE-LEARNING.md`）。选型结论见 `06-multi-agent/shared-memory-design.md` 与 `08-tech-selection/TECH-SELECTION.md`。
