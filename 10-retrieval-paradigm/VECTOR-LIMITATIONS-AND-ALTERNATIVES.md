@@ -29,7 +29,7 @@ Google DeepMind / JHU 的《On the Theoretical Limitations of Embedding-Based Re
 
 ### 2. 语义相近 ≠ 逻辑正确：否定、全称、聚合、零结果
 
-- **否定反转**："找出不含自动涨价条款的合同"——查询和文档都重度包含"合同/涨价条款"，含该条款的块反而相似度最高。TREC 2025 BioGen 论文《Negation is Not Semantic》发现稠密检索矛盾检出 MRR 仅 **0.023**；改用 BM25 词法骨干后矛盾检出 0.750、Weighted MRR 0.790。
+- **否定反转**："找出不含自动涨价条款的合同"——仅靠语义相似排序可能把含该条款的块排得更高。[《Negation is Not Semantic》](https://arxiv.org/abs/2603.17580) 在 **SciFact proxy benchmark** 上报告：某 adversarial dense 变体 contradiction MRR 为 0.023，BM25 方案为 0.750，Weighted MRR 为 0.790。论文另行报告 TREC 2025 BioGen 官方 track 排名；上述 MRR 不是官方 TREC 分数，也不能由单一 biomedical proxy 推成所有领域的通用差距。
 - **全称/交集/聚合**："有多少家供应商同时出现在两张清单上""列出所有含自动涨价条款的合同"——相似度是连续分数，约束是离散逻辑，只能让生成模型裸算，条目一多就错。
 - **零结果陷阱**：未经阈值或拒答校准的 top-k 检索，在没有相关文档时仍可能返回候选。应设置基于本地验证集校准的相似度/重排阈值，并允许返回零结果；阈值也要评估误拒风险。
 
@@ -169,7 +169,7 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 本章汇总不同论文、产品说明与厂商评测中的结果；不同语料、相关性标注、候选池、指标和系统配置不可直接横向比较。尤其是表格里的具体百分比，在用于采购或架构决策前应回到原文确认实验设置，并在本地 query 分布上复测。厂商评测只作待验证线索，不作为独立复现结论。
 
 - Weller et al., [*On the Theoretical Limitations of Embedding-Based Retrieval*](https://arxiv.org/abs/2508.21038), ICLR 2026（LIMIT 数据集）
-- [*Negation is Not Semantic*](https://arxiv.org/abs/2505.ಿಪ), TREC 2025 BioGen。**待校验项**：提交前需核对 arXiv 标识与文中 0.023/0.750/0.790 对应的指标定义；在完成核对前，不应把该组数字用于决策表。
+- Sahoo et al., [*Negation is Not Semantic: Diagnosing Dense Retrieval Failure Modes for Trade-offs in Contradiction-Aware Biomedical QA*](https://arxiv.org/abs/2603.17580)：MRR 数字来自 SciFact proxy；论文另报告 TREC 2025 BioGen track 结果。领域与任务限制见正文说明。
 - [*MultiHop-RAG*](https://arxiv.org/abs/2401.15391)；*Reranking Misses the Bridge*, arXiv 2612.06892（桥接诊断数字需回原文核对）
 - Anthropic, [*Introducing Contextual Retrieval*](https://www.anthropic.com/news/contextual-retrieval)
 - [*Rethinking Retrieval: From Traditional RAG to Agentic and Non-Vector Reasoning Systems in the Financial Domain*](https://arxiv.org/abs/2511.18177)（SEC 文件检索；150 道问题，预印本）
