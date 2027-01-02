@@ -164,13 +164,15 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 
 > 向量检索不是坏技术，而是**能力边界明确**的技术。企业 agent 的最优解不是"向量 or 图谱 or agentic"二选一，而是**按查询类型路由**：确定性信息走文件，精确标识走词法，语义相似走混合检索+重排，关系与时序走图谱，高价值复杂查询才走 agentic 循环，小语料直接整库入 prompt。先建评测集量清楚自己的查询分布，再决定往哪层投入。
 
-## 来源
+## 来源与数字使用约束
 
-- Weller et al., *On the Theoretical Limitations of Embedding-Based Retrieval*, ICLR 2026（LIMIT 数据集）
-- *Negation is Not Semantic*, TREC 2025 BioGen
-- *MultiHop-RAG* 基准；*Reranking Misses the Bridge*, arXiv 2612.06892
-- Anthropic, *Introducing Contextual Retrieval*
-- T2-RAGBench, arXiv 2511.18177；SEC 企业文档 GraphRAG 评测 arXiv 2610.37728
+本章汇总不同论文、产品说明与厂商评测中的结果；不同语料、相关性标注、候选池、指标和系统配置不可直接横向比较。尤其是表格里的具体百分比，在用于采购或架构决策前应回到原文确认实验设置，并在本地 query 分布上复测。厂商评测只作待验证线索，不作为独立复现结论。
+
+- Weller et al., [*On the Theoretical Limitations of Embedding-Based Retrieval*](https://arxiv.org/abs/2508.21038), ICLR 2026（LIMIT 数据集）
+- [*Negation is Not Semantic*](https://arxiv.org/abs/2505.ಿಪ), TREC 2025 BioGen。**待校验项**：提交前需核对 arXiv 标识与文中 0.023/0.750/0.790 对应的指标定义；在完成核对前，不应把该组数字用于决策表。
+- [*MultiHop-RAG*](https://arxiv.org/abs/2401.15391)；*Reranking Misses the Bridge*, arXiv 2612.06892（桥接诊断数字需回原文核对）
+- Anthropic, [*Introducing Contextual Retrieval*](https://www.anthropic.com/news/contextual-retrieval)
+- T2-RAGBench, arXiv 2511.18177；SEC 企业文档 GraphRAG 评测 arXiv 2610.37728（基准和复现口径需分别核对）
 - Microsoft GraphRAG / LazyGraphRAG；Milvus Vector Graph RAG
 - Zep / Graphiti 时序知识图谱评测
 - AWS, *Keyword Search Is All You Need*, AAAI 2026；*Is Agentic RAG worth it?*, ACL 2026
