@@ -69,7 +69,7 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 ### A. 混合检索 + 重排序 —— 性价比最高的"默认修复"
 
 - 机制：BM25 管型号/编号/术语的字面匹配，稠密管同义改写，RRF 融合（score = Σ1/(rank+c)），cross-encoder 精排。
-- 证据：T2-RAGBench（23,088 查询 / 7,318 份 SEC 文档）上，混合 RRF + Cohere Rerank 达到 Recall@5 **0.816**，是该基准最强组合；金融文档评测里交叉编码器重排把 MRR@5 从 0.160 提到 **0.750**。
+- 证据：金融 SEC 检索预印本 [*Rethinking Retrieval*](https://arxiv.org/abs/2511.18177) 在 1,200 份 SEC 文件、150 道问题上报告：向量 agentic RAG 胜过层级节点系统的 judge win rate 为 68%；交叉编码器在该论文最优设置下报告 MRR@5 提升 59%（摘要称 absolute improvement，需以论文正文的基线与计算定义解读）。这是单一金融任务集的作者报告，不能写作 T2-RAGBench 成绩或外推为普遍收益。
 - Anthropic 官方数据（top-20 检索失败率）：基线 5.7% → 上下文嵌入 3.7% → 加上下文 BM25 2.9% → 加重排（150 候选取 20）**1.9%**（相对下降 67%）。
 - **边界**：重排只能重排已在候选池里的文档，找不回没召回的；"检索 30 个再重排"大多只是在重排噪声。且多跳场景下常规 reranker 可能错杀桥接段（见二.4）。
 
@@ -172,7 +172,8 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 - [*Negation is Not Semantic*](https://arxiv.org/abs/2505.ಿಪ), TREC 2025 BioGen。**待校验项**：提交前需核对 arXiv 标识与文中 0.023/0.750/0.790 对应的指标定义；在完成核对前，不应把该组数字用于决策表。
 - [*MultiHop-RAG*](https://arxiv.org/abs/2401.15391)；*Reranking Misses the Bridge*, arXiv 2612.06892（桥接诊断数字需回原文核对）
 - Anthropic, [*Introducing Contextual Retrieval*](https://www.anthropic.com/news/contextual-retrieval)
-- T2-RAGBench, arXiv 2511.18177；SEC 企业文档 GraphRAG 评测 arXiv 2610.37728（基准和复现口径需分别核对）
+- [*Rethinking Retrieval: From Traditional RAG to Agentic and Non-Vector Reasoning Systems in the Financial Domain*](https://arxiv.org/abs/2511.18177)（SEC 文件检索；150 道问题，预印本）
+- T2-RAGBench 与 SEC 企业文档 GraphRAG 评测（其具体数字及原始来源待单独核实，不用于本章当前决策表）
 - Microsoft GraphRAG / LazyGraphRAG；Milvus Vector Graph RAG
 - Zep / Graphiti 时序知识图谱评测
 - AWS, *Keyword Search Is All You Need*, AAAI 2026；*Is Agentic RAG worth it?*, ACL 2026
