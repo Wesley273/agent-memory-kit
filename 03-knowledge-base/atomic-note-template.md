@@ -4,6 +4,14 @@ created: 2026-12-17
 updated: 2026-12-17
 tags: [标签1, 标签2]
 source: {项目复盘/会议/文档/用户口述}
+source_refs:
+  - type: {paper/spec/code/ticket/observation}
+    title: {来源标题或对象}
+    url: {可选；外部来源的稳定直链}
+    path: {可选；本地仓库路径或工单 ID}
+    locator: {可选；节、页码、表格、commit}
+evidence_type: {primary_source/secondary_source/observation/inference}
+verified_at: 2026-12-17
 confidence: medium
 scope: 3-Resources
 status: current
@@ -22,6 +30,8 @@ status: current
 ## 证据 / 来源
 
 {具体数据、代码位置、文档链接、事故编号。}
+
+> `source_refs` 用于机器可读溯源，正文保留足够上下文让人理解证据如何支持结论。找不到一手来源时注明二手来源或推断，不要填造链接。
 
 ## 相关
 

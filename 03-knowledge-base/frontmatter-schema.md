@@ -9,6 +9,13 @@ created: 2026-01-05
 updated: 2026-03-12
 tags: [后端, 缓存, 排障]
 source: 项目复盘
+source_refs:
+  - type: paper
+    title: Example paper title
+    url: https://arxiv.org/abs/0000.00000
+    locator: abstract / section 3 / table 2
+evidence_type: primary_source
+verified_at: 2026-03-12
 confidence: high
 scope: 2-Areas
 status: current
@@ -24,6 +31,9 @@ status: current
 | `updated` | 否 | YYYY-MM-DD | 判断是否为最新 |
 | `tags` | 是 | 数组 | 过滤式检索的核心维度 |
 | `source` | 是 | 项目复盘 / 会议 / 文档 / 用户口述 | 溯源，判断可信度 |
+| `source_refs` | 否 | 对象数组：`type`, `title`, `url` 或本地 `path`, 可选 `locator` | 机器可读的来源定位；记录论文/规范/代码/工单的一手位置，不用搜索结果页替代原始来源 |
+| `evidence_type` | 否 | `primary_source` / `secondary_source` / `observation` / `inference` | 区分一手材料、二手解读、直接观察与推断，避免把推断写成已证事实 |
+| `verified_at` | 否 | YYYY-MM-DD | 最近一次核对来源内容的日期；来源会变动时用于安排复核，不代表来源永远有效 |
 | `confidence` | 是 | `high` / `medium` / `low` | 生成时优先引用高可信内容 |
 | `scope` | 否 | PARA 目录名 | 作用域标注 |
 | `status` | 否 | `current` / `outdated` / `revising` | 淘汰标记 |
@@ -39,6 +49,8 @@ status: current
 - `high`：已验证、有据可查、多次复用无误的结论
 - `medium`：单次实践、推断、待更多样本验证
 - `low`：猜想、 hearsay、未确认
+
+来源记录建议：论文写 DOI/arXiv/会议正式页面，并在 `locator` 标页码、节或表；工程事实写仓库路径/commit 或工单 ID；推断单独标 `evidence_type: inference`，并说明推导依赖的证据。旧笔记可在下一次修改时渐进补齐，不要求一次性批量改写。
 
 agent 生成答案时应优先引用 high；引用 medium/low 时明确标注不确定性。
 
