@@ -153,6 +153,21 @@ CREATE TABLE doc_chunk_registry (
 
 另外维护每份文档的一行 `doc_sync_state(doc_id, active_generation, source_revision, acl_version, state, last_event_id, updated_at)`；`state` 至少区分 `active`、`updating`、`revoked`、`deleting`、`deleted`。`doc_sync_event(event_id PRIMARY KEY, doc_id, source_revision, operation, state, attempts, last_error_code)` 作为幂等重试记录；事件 ID 用来源身份、revision/hash 和操作类型确定，不能含正文或用户 PII。
 
+对包含个人信息或其他受限内容的部署，再维护独立于 chunk 索引的 `memory_use_authorization` 当前态/事件账本。它记录的是系统对某来源在某主体作用域和用途下的**有效授权判定**，不把模型一句“可以记住”当成持久化权限，也不把用户偏好与组织策略/来源 ACL 混为一类：
+
+```text
+authorization_scope_id, source_object_id, subject_scope_ref, purpose_id,
+basis, decision, valid_from, valid_until, policy_version,
+event_id, state, decided_at
+```
+
+- `subject_scope_ref` 使用部署方的 opaque ID，不存邮箱、姓名或其他直接身份信息；`basis` 标明判定依据类别（如明确用户指令、组织策略或来源 ACL），不复制敏感原文。
+- `decision` 至少为 `allow` / `deny` / `ask`；事件状态另区分 `current` / `superseded` / `revoked`。`allow` 必须有适用主体、用途和有效区间；不能将缺失期限解释为永久授权。若组织确实允许无固定到期时间，须由显式策略表示并设复核事件，不能靠 NULL 推断。
+- 只有当前 policy version 下的 `allow` 才能放行；`deny`、`ask`、撤销、过期、版本不匹配或查询失败均阻止写入/读取。数据类别保留期限、事实有效期和授权有效期是三条独立约束，最终可用期限取各自允许范围的交集。
+- 新记忆及其派生项要能追溯到 authorization scope 和来源；请求检索时重新校验当前授权，授权变化立即阻断检索、再结晶、缓存和在途答案，并触发对应副本处置。授权账本不能替代 ACL、保留策略或组织批准的实际政策。
+
+该账本是可实现的接口契约，不代表本仓库已提供授权服务或任何特定法规合规结论。纯公开、非个人、非受限项目资料可沿用现有来源/ACL 与保留流程，不必建立个人授权记录。
+
 - `doc_id`：源文件路径 / 原子笔记规范键（**不要用自增 ID**）
 - `generation_id`：一次完整解析/切块版本的稳定标识；同一版本重跑复用，不产生重复 chunk
 - `chunk_id`：`sha256(doc_id + 规范化chunk文本 + 文档内序号)`；内容相同则跨 generation 稳定，组合主键允许新旧 generation 暂时并存
@@ -165,11 +180,12 @@ CREATE TABLE doc_chunk_registry (
 
 ```
 1. 以 event_id 幂等登记；读取当前来源 revision/hash 和 ACL 版本。重复事件 no-op；来源 revision 可排序时拒绝较旧版本，若 ETag 等 revision 不可排序则重读权威来源并要求事件 hash 匹配当前 hash，不匹配时记录 stale_event 并处理最新状态，不回退索引
-2. 普通内容更新：将新 generation 写为 staged → 校验 chunk 数/hash/ACL 元数据 → 原子切换 doc_sync_state.active_generation 和 source_revision
-3. 检索只允许读取 doc_sync_state 当前 active generation，且状态为 active；切换后旧 generation 立即不可见，再失效其依赖缓存
-4. 对不再属于当前 generation 的旧 chunk 标 superseded；宽限期后幂等硬删除。重试沿用 event_id，半途失败由 registry 对账恢复，不重新暴露旧 generation
-5. 删除/撤权/到期处置不走宽限可见期：先原子标记 deleting/revoked、阻断检索与再结晶并使缓存/在途请求失效，再做物理清理；失败时保持 blocked，不能回到 active
-6. 记录 added/kept/removed 数、event_id、revision、generation 和各步骤状态；若 added==removed 且 kept==0，说明切分不稳定，告警
+2. 对有授权账本的来源，在写入、再结晶、缓存命中和返回证据前读取当前 `memory_use_authorization` 判定；确认主体/用途匹配且 decision 为有效 `allow`。不得依赖提示词或旧的写入时判定；unknown/ask/deny/revoked/expired 一律拒绝并记脱敏结果码
+3. 普通内容更新：仅在前一步授权通过后写入 staged generation → 校验 chunk 数/hash/ACL/授权 scope 元数据 → 发布前再次确认相同 policy version 仍是有效 allow，再切换 `active_generation` 和 `source_revision`。若授权在 staging 期间变化，删除/隔离 staged 数据并保持 blocked；无法将授权复核与发布放进同一事务时，记录竞态边界并在每次读取时继续 gate 当前授权
+4. 检索只允许读取 doc_sync_state 当前 active generation 且状态为 active 的记录，并通过当前授权 gate；切换后旧 generation 立即不可见，再失效其依赖缓存
+5. 对不再属于当前 generation 的旧 chunk 标 superseded；宽限期后幂等硬删除。重试沿用 event_id，半途失败由 registry 对账恢复，不重新暴露旧 generation
+6. 删除/撤权/到期处置不走宽限可见期：先原子标记 deleting/revoked、阻断检索与再结晶并使缓存/在途请求失效，再做物理清理；失败时保持 blocked，不能回到 active
+7. 记录 added/kept/removed 数、event_id、revision、generation 和各步骤状态；若 added==removed 且 kept==0，说明切分不稳定，告警
 ```
 
 若向量载体无法按 `active_generation` 过滤，可用每代独立 workspace/collection 并通过受控路由切换当前 generation，但必须先由该部署版本的 API 契约测试证明能建 staging、验证来源集合并切路由。对 AnythingLLM，公开资料没有确立原生 generation filter/atomic alias；默认按 `11-hook-driven-memory/anythingllm-config.md` 的安全窗口流程先封锁旧来源、移除旧文档再重嵌验证。若调用侧无法按来源过滤，就暂停对应 workspace；不以先写后删的重叠窗口冒充原子发布。注册表状态变更、权限变化与工具副作用的原子性取决于具体后端；无法事务化时，按前述在途复核与工具侧授权处理并明确记录竞态边界。
