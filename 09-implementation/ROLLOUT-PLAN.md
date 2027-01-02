@@ -2,17 +2,17 @@
 
 把 `08-tech-selection` 的推荐路径落成可执行计划。适用于企业内部 Claude Code 类编码 agent。
 
-**版本基线**（调研时核准，部署时锁定具体版本，勿用 `latest`）：
+**发布版本参考**（按官方发布页于 2027-01-02 核查；只说明版本存在，不代表本 kit 已验证兼容，也不是可直接部署的组合。进入试点后需按目标 Python、后端和 provider 验证并锁定依赖）：
 
 | 组件 | 版本 | 用途 |
 |---|---|---|
-| **AnythingLLM** | **v1.21.0** | **L3 本地知识库载体（阶段 1，内置 LanceDB）** |
-| Cognee | 1.6.15 | 代码/文档/对话图记忆（阶段 2） |
-| Qdrant Server | v1.20.4 | 外置向量库（文档量上千后的升级选项） |
-| qdrant-client | 1.20.1 | 应用侧 SDK（升级选项） |
-| Mem0 (mem0ai) | 2.2.1 | 偏好记忆（可选，阶段 1） |
-| Graphiti (graphiti-core) | 0.32.1 | 时间知识图谱（阶段 3） |
-| Ollama | v0.40.23 | 本地 Embedding/LLM 推理 |
+| **AnythingLLM** | [v1.21.0](https://github.com/Mintplex-Labs/anything-llm/releases/tag/v1.21.0) | **L3 本地知识库载体（阶段 1，内置 LanceDB）** |
+| Cognee | 1.6.21 ([PyPI](https://pypi.org/project/cognee/1.6.21/)) | 代码/文档/对话图记忆（条件阶段 2；版本存在不代表已做本 kit 兼容验证） |
+| Qdrant Server | [v1.21.0](https://github.com/qdrant/qdrant/releases/tag/v1.21.0) | 外置向量库（文档量上千后的升级选项） |
+| qdrant-client | [1.21.0](https://pypi.org/project/qdrant-client/1.21.0/) | 应用侧 SDK（升级选项） |
+| Mem0 (mem0ai) | [2.2.1](https://pypi.org/project/mem0ai/2.2.1/) | 偏好记忆（可选，阶段 1） |
+| Graphiti (graphiti-core) | 1.0.1 ([PyPI](https://pypi.org/project/graphiti-core/1.0.1/)) | 时间知识图谱（条件阶段 3；需验证 Python、后端和 provider 兼容性） |
+| Ollama | [v0.40.26](https://github.com/ollama/ollama/releases/tag/v0.40.26) | 本地 Embedding/LLM 推理 |
 | Embedding | BAAI/bge-m3 | 中英文混合，本地推理 |
 
 > 原则：每个阶段**先跑通验收，再进入下一阶段**。不达标就停下来调，不要堆功能。
@@ -151,16 +151,18 @@ docker run -d -p 3001:3001 -v anythingllm:/app/server/storage \
 ### 部署方式
 
 ```bash
-pip install graphiti-core==0.32.1
-# 需图数据库：Neo4j / FalkorDB / Amazon Neptune（选其一自托管）
+pip install graphiti-core==1.0.1
+# 该版本可接 Neo4j / FalkorDB / Amazon Neptune；也提供 Relate embedded 后端
+# 先按所选后端安装对应 extra，并在隔离环境验证 provider 与运行时兼容性
 ```
 
 ### 步骤
 
-1. 部署图数据库 + Graphiti。
-2. 把易变事实（配置、状态、人员、版本）建模为带时间窗口的事实。
-3. 变更时旧事实置为历史，不删除；支持时间点查询。
-4. agent 查询事实时优先取"当前有效值"。
+1. 先用现有权威事实存储建立时间点查询基线，记录当前值正确率、历史点查询正确率、延迟和更新成本。
+2. 同一评测集比较有效期字段/结构化过滤与 Graphiti；只有关系历史或冲突处理显示稳定净收益时才进入试点。
+3. 在隔离环境锁定 Graphiti、Python、图后端和 LLM provider 的兼容组合，再导入少量带来源的易变事实。
+4. 验证更新后旧事实保留为历史、当前查询只返回有效值，并能按指定时间点还原状态。
+5. 通过验收后再把适用查询路由到 Graphiti；无收益时维持权威存储和硬过滤。
 
 ### 验收标准
 
@@ -252,8 +254,8 @@ pip install graphiti-core==0.32.1
 | 1 | 2–3 周 | 答不准、文档沉淀 | AnythingLLM + Ollama |
 | 1.5 | 1 周（可选） | 跨来源复杂查询答不准 | 阶段 1 + 查询分类器 |
 | 稳态 | 1 周（建议与阶段 0–1 并行） | 笔记/memory/向量库无限增长 | 预算上限 + 写入门控 + 索引对账 |
-| 2 | 2 周 | 多跳关系、重读项目、上下文恢复 | 阶段 1 + Cognee |
-| 3 | 2–3 周 | 事实过期、约束型查询、审计 | 图数据库 + Graphiti |
+| 2（条件） | 2 周试点 | 多跳关系、重读项目、上下文恢复 | 阶段 1 基线；评测通过后再加 Cognee |
+| 3（条件） | 2–3 周试点 | 事实过期、历史时点查询、审计 | 有效期/结构化基线；评测通过后再加 Graphiti |
 | 4 | 3–4 周 | 多 agent 隔离、合规 | Sentra/Engram |
 
 > 从阶段 0 开始，通常 1 周就能看到明显改善。阶段 1 完成后，五种遗忘已解决三种。阶段 2–4 按实际瓶颈触发，不必全做。
