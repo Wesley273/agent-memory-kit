@@ -12,6 +12,11 @@ source_refs:
     locator: {可选；节、页码、表格、commit}
 evidence_type: {primary_source/secondary_source/observation/inference}
 verified_at: 2026-12-17
+# 易变事实可选：业务有效区间是 [valid_from, valid_until)，缺失边界表示来源未提供
+# valid_from: 2026-12-01
+# valid_until: 2027-01-01
+# premises:
+#   - 适用于 API v2
 confidence: medium
 scope: 3-Resources
 status: current

@@ -113,6 +113,10 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 - Dai et al. [RecMem: Recurrence-based Memory Consolidation for Efficient and Effective Long-Running LLM Agents](https://arxiv.org/abs/2605.16045), ACL 2026 Findings. 复现触发巩固。
 - Fang et al. [LightMem: Lightweight and Efficient Memory-Augmented Generation](https://arxiv.org/abs/2510.18866), ICLR 2026 (arXiv v4, 2026-02). 感官过滤、主题短时记忆和睡眠期更新；效率数字依论文模型与数据设置。
 - Wang. [Mnemon: Raw Records, Fast Judgments, Slow Thoughts](https://arxiv.org/abs/2609.36059), 2026 preprint. 带时间戳原始记录、快速筛选与后台整理的分工。
+- He et al. [Memory Tax: Dissecting the Net Value of Agent Memory](https://arxiv.org/abs/2610.34073), 2026 preprint. 多基准中不少专用记忆系统低于 naive RAG；仅适用于论文所测系统和配置。
+- Wang et al. [MemTrapBench: Benchmarking Cognitive Traps in LLM Memory Use](https://arxiv.org/abs/2608.20202), 2026 work-in-progress preprint. 评估检索记忆对当前推理的负向影响；不代表所有任务都会受损。
+- Ren and Zhang. [When Nothing Announces the Change: Derivation-Certificate Memory under Silent Environment Drift](https://arxiv.org/abs/2611.40585), 2026 preprint. StaleWorld 的 AppWorld 静默漂移评测与 premise certificate 机制；结果限于其测试设置。
+- Zhou et al. [Are We Ready For An Agent-Native Memory System?](https://arxiv.org/abs/2606.24775), 2026 preprint. 从数据管理角度比较记忆系统模块与维护策略。
 - Wu and Huang. [CrystalMem: Elastic Memory for Self-Evolving LLM Agents via Knowledge Crystallization](https://arxiv.org/abs/2608.00303), 2026 preprint. 可逆降级与验证性再结晶；本 kit 的状态名和策略参数是工程适配。
 - Zou et al. [Remember the Decision, Not the Description: A Rate-Distortion Framework for Agent Memory](https://arxiv.org/abs/2605.10870), 2026 preprint (v2, 2026-12). 以决策损失而非描述相似度看记忆压缩。
 - Weller et al. [On the Theoretical Limitations of Embedding-Based Retrieval](https://arxiv.org/abs/2508.21038), ICLR 2026. 单向量检索表达能力边界。
@@ -121,6 +125,10 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 - Yoon et al. [Reranking Misses the Bridge: Diagnosing Multi-Hop RAG Failures with Grounded-Bridge Reranking](https://arxiv.org/abs/2612.06892), AAAI 2027 接收论文的扩展预印本. 多跳候选覆盖与重排诊断；GBR 的基准结果不代表本地收益。
 - Tang and Yang. [MultiHop-RAG: Benchmarking Retrieval-Augmented Generation for Multi-Hop Queries](https://arxiv.org/abs/2401.15391), 2024 preprint. 多跳查询及其支持证据基准。
 - [Milvus Vector Graph RAG](https://github.com/zilliztech/vector-graph-rag), project implementation and author-reported benchmark results. 工程对照参考，不是独立复现实验。
+
+### 工程方基准与产品资料
+
+- Letta [FrontierMemory 1.0](https://frontiermemory.com/blog/v1/)、[Context-Bench V2](https://www.letta.com/blog/evaluating-memory-in-production-agents/)、[Is Trajectory Search All You Need for Agent Memory?](https://www.letta.com/blog/is-search-all-you-need/) 与 [Context Repositories](https://www.letta.com/blog/context-repositories/)。用于参考下游任务评测、轨迹搜索对照和 git-backed memory 工程机制；属于产品方资料，需按自身 harness 复测。
 
 ### 官方产品文档
 

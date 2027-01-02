@@ -41,6 +41,7 @@ flowchart LR
 | [LightMem](https://arxiv.org/abs/2510.18866)（ICLR 2026）与 [Mnemon](https://arxiv.org/abs/2609.36059)（2026 预印本） | 将快速在线处理与部分离线整理分开；Mnemon 还保留带时间戳的原始记录 | Hook 负责低延迟留证与门控，离线 skill 负责巩固与评测 | `07-config/hook-examples.md`、`11-hook-driven-memory/`、`13-memory-homeostasis/` | 架构机制各异；只借鉴在线/离线分工，不推断所有在线抽取都会损坏记忆或产生同等成本 |
 | [CrystalMem](https://arxiv.org/abs/2608.00303)（2026 预印本）与 [DeMem](https://arxiv.org/abs/2605.10870)（2026 预印本） | 记忆容量受限时关注可恢复性与压缩后决策损失 | 保留 archive_ref，降级/再结晶可回滚；按决策影响而非文本长度评估 | `13-memory-homeostasis/` 保真度阶梯、冷链和误降率 | 项目评分公式及参数为启发式，尚未被这些论文验证 |
 | [Mem2ActBench](https://aclanthology.org/2026.acl-long.370/)（ACL 2026） | 记忆评测还要看它是否被用于工具选择和参数 grounding | 增加行动落地组，测工具名、参数与约束遵循 | `12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md` | 先用模拟工具/人工标注；未与完整 benchmark 对齐时不宣称等价 |
+| [Memory Tax](https://arxiv.org/abs/2610.34073)、[MemTrapBench](https://arxiv.org/abs/2608.20202) 与 [StaleWorld](https://arxiv.org/abs/2611.40585) | 测试净收益、记忆诱发推理陷阱和静默漂移下的过期证据风险 | 保留无记忆/原始历史对照，并为易变结论记录可复核前提和业务有效区间 | `12-lifecycle-and-evaluation/` 三方对照与漂移切片；`03-knowledge-base/frontmatter-schema.md` 的 `source_refs`、`valid_from`、`valid_until`、`premises` | 三项研究任务、指标和系统不同；论文结果只说明风险存在，不推断本 kit 有同样幅度 |
 | Akarsu et al., [*From BM25 to Corrective RAG*](https://arxiv.org/abs/2604.01733)；[T²-RAGBench](https://aclanthology.org/2026.eacl-long.8/) | 对整文金融文本/表格检索，context enrichment 提升 hybrid R@5 2.2pp；cross-encoder 结果更高，但论文未测二者组合 | 上下文增强作为可选索引优化，效果不能外推至 chunked kit 知识库 | `10-retrieval-paradigm/` 阶段 1 与 T²-RAGBench 证据说明 | 该实验以整份文档为单元；本地需按相同 query 集对照 baseline、enrichment、reranker 与组合，并记录索引成本 |
 | Yoon et al., [*Reranking Misses the Bridge*](https://arxiv.org/abs/2612.06892)；Milvus [Vector Graph RAG 评测与实现](https://github.com/zilliztech/vector-graph-rag) | 多跳失效要区分候选池漏召与 top-k 重排丢失；图扩展和固定池桥感知重排都只是待比较方案 | L3 保持按查询路由；L4/图层不因论文结果自动成为必选 | `08-tech-selection/`、`09-implementation/`、`10-retrieval-paradigm/` | 论文/项目基准不是本地收益证明；用同一 gold evidence 集分别测候选 Recall@50、上下文 Recall@5、答案质量与成本，再决定图或重排方案 |
 | Claude Code 官方[记忆文档](https://code.claude.com/docs/en/memory) | auto memory 的 `MEMORY.md` 每会话最多加载前 200 行或 25KB；CLAUDE.md 与 auto memory 的角色不同 | L2 是有限常驻上下文，按需知识应下沉 L3 | `01-claude-md/`、`02-auto-memory/` 与本文 L1/L2 分层 | 这是 Claude Code 的产品行为，不可直接套用到其他 agent；文中“25KB”是平台加载上限，不表示团队所有 L2 文件必须共用同一预算 |
@@ -106,7 +107,7 @@ flowchart LR
 
 必须有**三方对照**（A 无记忆 / B 纯原始轨迹搜索 / C 蒸馏记忆），量净收益（C − A）、蒸馏增量（C − B）与「记忆税」（C 答错而 A 答对的占比）。`C − A ≤ 0` 说明记忆产生负作用；`C − B ≤ 0` 说明蒸馏白做了、不如直接搜原始留证，均应收紧写入门控或回滚，而非继续加记忆（见 `14-token-space-learning/`）。
 
-> 记忆污染的教训：某项目每次任务后把脚本整段存为情节记忆，上游字段改名后新旧两版经验并存，旧版累计相似度高反复命中，agent 连续 KeyError 死循环。**根因是写操作不支持覆盖、事实无时效。** 2026 年「Memory Tax」评测进一步证明：加工不当的记忆甚至不如直接检索原始历史，所以评测是生命周期不可省略的一环。
+> 记忆污染的教训：某项目每次任务后把脚本整段存为情节记忆，上游字段改名后新旧两版经验并存，旧版累计相似度高反复命中，agent 连续 KeyError 死循环。**根因是写操作不支持覆盖、事实无时效。** Memory Tax 在其测试的系统和配置中发现多种专用记忆方法低于 naive RAG；这提示要把原始历史检索纳入本地对照，不代表加工记忆普遍无效。
 
 ## 每层的落地文件
 

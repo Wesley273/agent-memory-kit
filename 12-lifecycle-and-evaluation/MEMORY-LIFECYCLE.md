@@ -17,7 +17,7 @@
 前两次升级解决了「何时触发」和「怎么查」，但仍缺两块：
 
 1. **维护动作没有完备的操作原语**。之前只笼统说「单条覆盖」，遇到「新信息是补充还是修正」「两条矛盾记录怎么仲裁」「这条该不该删」时仍靠 agent 临场判断。
-2. **没有评测就没有净收益证据**。记忆系统不是「加了就好」：2026 年的多项评测（Memory Tax、MemTrapBench、StaleWorld）显示，经过加工 compress/摘要/图谱化的记忆，有时反而不如直接从原始历史检索；静默漂移下检索准确率可从 0.834 崩到 0.184。**不设对照组，你不知道自己上线的是收益还是「记忆税」。**
+2. **没有评测就没有净收益证据**。记忆系统不是「加了就好」：[Memory Tax](https://arxiv.org/abs/2610.34073) 在其多基准实验中发现不少专用记忆系统低于 naive RAG；[MemTrapBench](https://arxiv.org/abs/2608.20202) 的认知陷阱样例里，所测记忆策略低于无记忆基线；[StaleWorld](https://arxiv.org/abs/2611.40585) 则在 AppWorld 静默漂移设置中报告 retrieval baseline 从 0.834 降至 0.184。三者测试对象和指标不同，不能合并为“记忆普遍有害”，但共同说明要把无记忆、原始历史检索与加工记忆放在同一任务集上对照。
 
 Memory-R1 提出学习式的记忆管理器与回答代理：前者在 `{ADD, UPDATE, DELETE, NOOP}` 中选择操作，后者从候选记忆中筛选相关项；论文用 PPO / GRPO 的结果驱动奖励进行训练。本文只借用操作原语和下游任务评测思路，**不复现 RL 训练流程，也不把论文结果当作本 kit 的效果证明**。
 - 把记忆维护建模为完备四操作 `{ADD, UPDATE, DELETE, NOOP}`——由记忆管理器对新事实与相关旧记忆做决策，而非硬编码规则
@@ -112,7 +112,7 @@ Memory-R1 的「记忆蒸馏」与我们的 `memory-distill` skill 是两件事�
 
 **推理时蒸馏的做法**：无论检索侧给 4–6 条（AnythingLLM 默认）还是粗召回 30–60 条，在送入 LLM 前加一步主动筛选：
 - 剔除与当前问题无直接证据关系的片段（尤其「语义相似但事实无关」）
-- 冲突片段同时出现时，按 `updated` / `confidence` / `valid_until` 保留当前有效版本，并标注冲突
+- 冲突片段同时出现时，若有效区间已知，按 `valid_from <= query_time < valid_until` 过滤；再按 `updated` / `confidence` 处理剩余冲突。边界缺失或来源不清时标记待核实并查权威来源，不把缺字段当作永久有效
 - 控制注入总量 ≤2KB（Hook 场景）或 ≤6–8 条（常规问答）
 - 保留引用可回查原文
 
@@ -166,8 +166,8 @@ Memory-R1 的「记忆蒸馏」与我们的 `memory-distill` skill 是两件事�
 
 ### 6.4 对抗静默漂移：读取时前提复核
 
-StaleWorld 评测显示，当底层数据/API 静默变化时，旧记忆仍被当真，检索准确率可崩塌 65 点。两个可执行对策：
-- **写入时**：每条结论附带 `premises`（它依赖的前提，如「基于接口 v2 的字段定义」）与轨迹指针
+StaleWorld 在其 700 个 covered AppWorld tasks 的静默漂移实验中，报告 retrieval baseline 的 post-drift accuracy 从 0.834 降到 0.184（下降 65.0 个百分点）；这是特定基准与环境下的结果，不是通用 RAG 准确率。可执行对策：
+- **写入时**：易变结论用 frontmatter `premises` 记录可检查前提（如「基于接口 v2 的字段定义」），并以 `source_refs` / `archive_ref` 保留来源或原始轨迹指针（字段定义见 `03-knowledge-base/frontmatter-schema.md`）
 - **读取时**：若结论带前提且涉及易变事实，快速复核前提是否仍成立；不成立则降权并触发 `memory-distill` 复查
 - **源事实修正时**：修复必须传播到所有由它派生的结论（逻辑遗忘 ≠ 物理删除）
 
@@ -196,7 +196,6 @@ StaleWorld 评测显示，当底层数据/API 静默变化时，旧记忆仍被�
 以上论文的任务集、模型和指标并不相同。引用其结果时保留各自实验口径；本 kit 的团队内回归只用于追踪同一配置随记忆变更的前后差异。
 
 - Yan et al., [*Memory-R1: Enhancing Large Language Model Agents to Manage and Utilize Memories via Reinforcement Learning*](https://arxiv.org/abs/2508.19828)（arXiv v5，2026-01-14）。论文提出 RL 训练的 Memory Manager / Answer Agent；本 kit 借鉴四操作原语与 outcome-driven 评测，不迁入训练算法。知乎文章只作二手解读，不作为事实依据。
-- *Are We Ready For An Agent-Native Memory System?*（12 系统四模块评测，局部维护 vs 全局重组）
-- *Memory Tax* / MemTrapBench / StaleWorld（2026 记忆净收益、错误记忆扭曲推理、静默漂移）
-- 《Agent 的记忆：从无状态模型到持久心智》（抽取/存储/检索/更新与遗忘四阶段；合并优先于新增；原始记录与压缩视图分离）
-- Letta: *FrontierMemory*（2026.10）、*Context-Bench V2*（2026.07）、*Is Trajectory Search All You Need for Agent Memory?*（2026.12）、*Context Repositories*（2026.02）——对照与评测升维见 `14-token-space-learning/TOKEN-SPACE-LEARNING.md`
+- Zhou et al., [*Are We Ready For An Agent-Native Memory System?*](https://arxiv.org/abs/2606.24775)（2026 预印本）：12 个系统、四个记忆模块的系统评测；局部维护的成本优势属于其评测设置。
+- He et al., [*Memory Tax: Dissecting the Net Value of Agent Memory*](https://arxiv.org/abs/2610.34073)；Wang et al., [*MemTrapBench*](https://arxiv.org/abs/2608.20202)；Ren and Zhang, [*When Nothing Announces the Change: Derivation-Certificate Memory under Silent Environment Drift*](https://arxiv.org/abs/2611.40585)。三项工作分别研究相对 raw-history RAG 的净收益、记忆诱发的推理陷阱、以及静默环境漂移；基准不可横向合并。
+- Letta 的一手产品/研究资料：[FrontierMemory 1.0](https://frontiermemory.com/blog/v1/)、[Context-Bench V2](https://www.letta.com/blog/evaluating-memory-in-production-agents/)、[Is Trajectory Search All You Need for Agent Memory?](https://www.letta.com/blog/is-search-all-you-need/) 与 [Context Repositories](https://www.letta.com/blog/context-repositories/)。均为 Letta 自建基准或产品方报告，应用结论需独立复测；本 kit 只借鉴任务结构与对照方法。

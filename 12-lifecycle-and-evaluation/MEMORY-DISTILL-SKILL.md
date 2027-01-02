@@ -102,7 +102,7 @@ git tag "pre-distill-$(date +%Y%m%d-%H%M)"
 ### 步骤 4：结构与元数据整理
 
 - 归位 PARA 目录（Projects / Areas / Resources / Archive + Inbox）
-- 补齐 frontmatter：`title / created / updated / tags / source / confidence / status / valid_until / premises`；有可定位依据时保留或补 `source_refs / evidence_type / verified_at`，未知项不编造
+- 补齐 frontmatter：`title / created / updated / tags / source / confidence / status`；易变事实在有依据时记录 `valid_from / valid_until / premises`，并保留可定位的 `source_refs / evidence_type / verified_at`。未知边界不得编造，缺失不表示永久有效
 - 一文件一事，100–300 字；过长则拆分，过短则合并
 - 补双向链接 `[[...]]`，孤立笔记补索引或归档
 - 标记过期与逻辑遗忘：不物理删除，保留可追溯性
