@@ -92,7 +92,7 @@ curl -s -X POST "http://localhost:3001/api/v1/workspace/<workspace>/chat" \
   | python -c "import sys,json; d=json.load(sys.stdin); print(d.get('textResponse','')); print([s.get('title') for s in d.get('sources',[])])"
 ```
 
-> `mode="query"` 是关键：单次干净问答，不带历史上下文，适合 hook 做检索而非聊天。
+> `mode="query"` 表示使用 workspace 文档检索回答；它不应被描述成“无历史上下文”的隐私或隔离保证。若 hook 需要可重复的检索行为，应使用独立 `sessionId`（或按部署 API 文档关闭/避免复用会话），并在目标实例的 `/api/docs` 核对请求字段和响应结构。不同版本的 API 行为以部署实例文档为准。
 
 ### 方式 B：MCP Server
 
