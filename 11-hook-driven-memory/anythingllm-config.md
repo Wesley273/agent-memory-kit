@@ -77,9 +77,11 @@ AnythingLLM 提供两套自动化入口，hook 按需选用：
 
 ### 方式 A：Developer API（推荐用于 hook 脚本）
 
-在 Settings → Developer API 生成 key。v1.21.0 起支持把 key 限定到特定 scope（Chat / Documents / MCP servers 等）与特定 workspace——**hook 应只拿最小权限 key**。
+在 Settings → Developer API 生成 key。**AnythingLLM v1.21.0 起**支持把 key 限定到特定 scope（如 Chat / Documents）与特定 workspace；旧版本可能只有全权限 key。hook 应使用仅含所需 scope、且仅授权目标 workspace 的 key。若部署版本不支持 scoped key，优先升级；暂时无法升级时，将 API 仅绑定可信网络、限制本机/服务账户文件权限，并避免把 key 放进仓库或日志。
 
-典型调用（具体路径以部署版本的 Developer API 文档为准）：
+官方说明指出，持有 API key 的人可以调用该 key 有权访问的 API。将 key 放在环境变量或受限权限的本地密钥文件中，不要写入 CLAUDE.md、脚本示例、raw_log、命令行参数或调试输出；轮换 key 时同步更新 hook 运行环境。见 [AnythingLLM API Access & Keys](https://docs.useanything.com/features/api) 与 [v1.21.0 更新说明](https://docs.anythingllm.com/changelog/v1.21.0)。
+
+典型调用（示例使用默认端口 3001；若部署自定义端口或 API 路径，应以该实例 Developer API 文档为准）：
 
 ```bash
 # 会话开头 / 卡住时：定向检索（mode="query" 避免历史对话污染）
