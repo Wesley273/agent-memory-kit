@@ -44,7 +44,7 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 向量把文档切块后，每块只对"一个片段"负责，把两块接起来的桥接实体不在任何一块里。
 
 - MultiHop-RAG 基准（2,556 查询 / 609 篇新闻）展示了多跳检索的难点：在论文测试的 embedding + reranker 组合中，Voyage-02 与 bge-reranker-large 的 **Hits@4 为 0.6625**（这是论文定义的检索命中指标，不应解读为“完整证据集召回率”）。生成实验中，GPT-4 使用 top-6 检索片段时准确率为 0.56；使用标准证据时为 0.89，但标准证据实验排除了 null 查询。因此这组结果说明检索上下文与答案表现相关，不能直接将 0.33 的差值归因于检索阶段，也不是对完整证据召回率的估计。
-- 更细的诊断（《Reranking Misses the Bridge》，arXiv 2612.06892）：多跳的真正瓶颈常是**重排序而非召回**。gold 段落已在 top-50（召回 75–99%），但"query-invisible bridge"（后续跳与中间桥实体相关、与查询字面无关）被相关性 reranker 降权或丢弃，recall@50 与 recall@5 差 9–24 个点。把正确桥实体注入 query，末跳命中率从 54.2% 升到 74.6%。
+- 更细的诊断（《Reranking Misses the Bridge》，arXiv 2612.06892）：作者在其 PropRAG 实验中观察到，Wikipedia 多跳基准的部分 gold passage 已进入 top-50 候选池，但普通 cross-encoder 仍会把其中一些排出 top-5；recall@50 与 recall@5 相差 9–24 个百分点。MultiHop-RAG 上同一差距为 45.7 个百分点，属于不同新闻域基准，不能与 Wikipedia 结果混为一谈。作者将“query-invisible bridge”作为解释：后续证据依赖中间桥实体，却与原问题表面词汇重合较少。其 54.2%→74.6% 是 MuSiQue/PropRAG 的 768 例子集上，把标注的 oracle 桥实体追加到 query 后，对同一候选池用同一 cross-encoder 重排的末跳 top-5 命中率；这是机制诊断实验，不是无需桥实体标注即可获得的部署收益。它支持评估多跳系统中的候选池覆盖和重排损失，但不足以断言所有 RAG 的瓶颈都在重排。
 - 失败的隐蔽性：部分证据常能给出"看似合理"的答案，引用也是真来源，直到有人核对另一份文档才发现错。
 
 ### 5. 时序与版本失效（agent 记忆里最致命）
@@ -170,7 +170,7 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 
 - Weller et al., [*On the Theoretical Limitations of Embedding-Based Retrieval*](https://arxiv.org/abs/2508.21038), ICLR 2026（LIMIT 数据集）
 - Sahoo et al., [*Negation is Not Semantic: Diagnosing Dense Retrieval Failure Modes for Trade-offs in Contradiction-Aware Biomedical QA*](https://arxiv.org/abs/2603.17580)：MRR 数字来自 SciFact proxy；论文另报告 TREC 2025 BioGen track 结果。领域与任务限制见正文说明。
-- [*MultiHop-RAG*](https://arxiv.org/abs/2401.15391)；*Reranking Misses the Bridge*, arXiv 2612.06892（桥接诊断数字需回原文核对）
+- [*MultiHop-RAG*](https://arxiv.org/abs/2401.15391)；Yoon et al., [*Reranking Misses the Bridge: Diagnosing Multi-Hop RAG Failures with Grounded-Bridge Reranking*](https://arxiv.org/abs/2612.06892)：桥接诊断与 oracle 干预的基准、候选池和子集口径见正文对应段落。
 - Anthropic, [*Introducing Contextual Retrieval*](https://www.anthropic.com/news/contextual-retrieval)
 - [*Rethinking Retrieval: From Traditional RAG to Agentic and Non-Vector Reasoning Systems in the Financial Domain*](https://arxiv.org/abs/2511.18177)（SEC 文件检索；150 道问题，预印本）
 - T2-RAGBench 与 SEC 企业文档 GraphRAG 评测（其具体数字及原始来源待单独核实，不用于本章当前决策表）
