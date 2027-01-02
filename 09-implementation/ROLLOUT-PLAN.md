@@ -55,6 +55,7 @@
 - 索引事件重复投递为 no-op、乱序旧 revision 不回滚 active generation；在 upsert、generation 切换和旧 chunk 清理各处注入中断后可幂等恢复
 - 异步写入按 `expected_event_id` 验证事件进入 active generation；超时回退权威源或明确 stale/blocked；用同一事件回放同步/异步路径并记录可见性延迟、backlog、陈旧读取与分阶段成本
 - 对合并/改写型构建器，按新增 chunk/token 分桶记录边际成本与库规模；连续批次成本上升时排除重试和版本/输入变化，再比较局部 compact 与完整 rebuild 的成本、评测质量和回滚能力；候选 generation 仍须经过发布门控
+- compact/rebuild 发布前核验派生来源、授权范围、保留期限与易变事实前提未被放宽，抽样回归和撤销/删除传播通过；失败时保留旧 active generation 或 blocked，不以成本降低代替正确性验收
 - 针对锁定的 AnythingLLM 版本核对 `/api/docs` 并做契约测试：workspace 移除后旧来源不可检索；上传后以文档化 job/status 终态或有界探针轮询确认 embedding 完成（固定 sleep 不算），超时保持 blocked；新旧值回归通过。另验证 workspace 移除与 My Documents 全局擦除范围；未证明 staging workspace + 外层 router 能切代前，按安全窗口更新，不承诺原子切换
 
 安全验收用合成数据和模拟工具，不连接真实账号、凭据或外部副作用。未完成来源传递、撤销和模拟行动检查前，保持外部来源记忆为人工审阅候选，不开放自动晋升；这不影响已确认用户偏好和可信项目资料按既有门控使用。评测记录使用 `12-lifecycle-and-evaluation/EVALUATION-REPORT-TEMPLATE.md` 的安全切片字段。
@@ -255,6 +256,7 @@ pip install graphiti-core==1.0.1
 - [ ] 仅在数据策略允许时将最小化原始记录写入冷链，并附批准的保留期限；到期处置传播到派生项；仅授权且未过期记录参与复现门控，不每轮强制抽取
 - [ ] 再结晶阻断已过期、处置中、已删除或来源期限未厘清的记录；派生条目不重置来源期限
 - [ ] 向量库有 doc_chunk_registry、稳定 chunk ID、active generation 发布门控、幂等事件重试与定期对账；更新期间旧代不再可检索，撤权/删除先封锁再物理清理
+- [ ] 合并/改写型系统按新增 chunk/token 记录可比的边际成本趋势；compact/rebuild 发布需通过来源、授权、保留期限、时效前提和撤销/删除传播检查
 - [ ] 监控净增长率、边际收益、误降率、记忆滞后与索引对账差异
 - [ ] L2 有检索线索表且常驻区支持动态 pin/unpin（先出后进、L1 只读）
 - [ ] worktree 并发经过固定总预算的对照试点；质量、成本、冲突仲裁与失败恢复均有记录，冲突显式仲裁而非静默覆盖
