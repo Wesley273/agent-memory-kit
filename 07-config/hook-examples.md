@@ -46,6 +46,8 @@ CLAUDE.md 和自动记忆是上下文，**不是强制配置**。要无条件执
 }
 ```
 
+这是 Claude Code 风格的配置骨架，不是可直接复制到所有 agent 的通用配置。Claude Code 的事件名是 `Stop`；若平台提供独立 `SessionEnd`，按其文档改名并确认触发语义。命令字段中的 `$TOOL_INPUT` 也只是占位说明，实际输入变量与 JSON 编码方式必须按平台替换，避免把 shell 字符串拼接当作安全的参数传递。
+
 `check-secrets.py` 检查常见密钥模式（`sk-`、`AKIA`、私钥头等），命中则返回非零退出码阻止执行。
 
 ---
@@ -70,6 +72,8 @@ CLAUDE.md 和自动记忆是上下文，**不是强制配置**。要无条件执
   }
 }
 ```
+
+`Stop` hook 与 `SessionEnd` 的语义可能不同（例如停止后继续、hook 再次触发）；部署前需按平台文档确认递归/重入行为，并让脚本幂等。生产配置应直接调用脚本，由脚本分别执行写入、状态检查和提示输出，不依赖 `&& echo` 代表保存成功。
 
 `kb_recall.py` 的行为约束：
 - 按当前工作目录映射到 AnythingLLM 的对应 workspace，调用 Developer API（`mode="query"`）
