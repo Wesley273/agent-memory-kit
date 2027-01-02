@@ -126,6 +126,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 - Fang et al. [LightMem: Lightweight and Efficient Memory-Augmented Generation](https://arxiv.org/abs/2510.18866), ICLR 2026 (arXiv v4, 2026-02). 感官过滤、主题短时记忆和睡眠期更新；效率数字依论文模型与数据设置。
 - Wang. [Mnemon: Raw Records, Fast Judgments, Slow Thoughts](https://arxiv.org/abs/2609.36059), 2026 preprint. 带时间戳原始记录、快速筛选与后台整理的分工。
 - He et al. [Memory Tax: Dissecting the Net Value of Agent Memory](https://arxiv.org/abs/2610.34073), 2026 preprint. 对照 raw-history RAG，按 retrieval scope 调整比较预算，并报告质量与成本；多基准中不少专用记忆系统低于 naive RAG，仅适用于论文所测系统和配置。
+- Verma et al. [Safe and sufficient caching: Per-request validated evidence reuse for production retrieval-augmented generation](https://www.amazon.science/publications/safe-and-sufficient-caching-per-request-validated-evidence-reuse-for-production-retrieval-augmented-generation), EMNLP 2026. 将缓存复用是否可接受绑定到当前请求者权限与来源新鲜度，并缓存带 provenance 的证据；对应工程落点：`13-memory-homeostasis/MEMORY-HOMEOSTASIS.md` 缓存一致性规则及失效指标。论文内网 QA 数字是作者在其系统上的结果，不外推成本 kit 保证。
 - Wang et al. [MemTrapBench: Benchmarking Cognitive Traps in LLM Memory Use](https://arxiv.org/abs/2608.20202), 2026 work-in-progress preprint. 评估检索记忆对当前推理的负向影响；不代表所有任务都会受损。
 - Ren and Zhang. [When Nothing Announces the Change: Derivation-Certificate Memory under Silent Environment Drift](https://arxiv.org/abs/2611.40585), 2026 preprint. StaleWorld 的 AppWorld 静默漂移评测与 premise certificate 机制；结果限于其测试设置。
 - Zhou et al. [Are We Ready For An Agent-Native Memory System?](https://arxiv.org/abs/2606.24775), 2026 preprint. 从数据管理角度比较记忆系统模块与维护策略。

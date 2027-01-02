@@ -209,4 +209,5 @@ CREATE TABLE doc_chunk_registry (
 - [ ] 给 L2 `MEMORY.md`、L3 活跃笔记数、AnythingLLM 活跃 chunk 数设硬上限
 - [ ] SessionEnd 在数据策略允许时追加带期限的最小 raw_log + 复现计数；复现只统计授权且未到期记录，关掉每轮强制抽取
 - [ ] 建 `doc_chunk_registry`，把「插新不删旧」改成 diff 同步 + 软删除
+- [ ] 若启用检索/答案缓存，缓存依赖带来源版本与授权范围的 chunk ID；更新、删除、撤权后验证依赖项失效，版本/权限策略改变时 key 隔离或清缓存；不具备可靠依赖追踪就关闭答案缓存
 - [ ] 在 `memory-distill` 报告里加上净增长率、活跃占用率、索引对账差异三项
