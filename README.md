@@ -88,7 +88,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 5. **贯穿全程的检索策略**：先读 `10-retrieval-paradigm` 理解向量边界，再按 `08-tech-selection` 的路由表选型，最后照 `09-implementation` 的阶段验收落地。
 6. **贯穿全程的触发机制**：按 `11-hook-driven-memory` 接入 Hook 闭环。顺序不可反：**先落稳 SessionEnd 候选沉淀 + 去重/覆盖，再做卡住检索，最后做 SessionStart 检索**。L3 载体见 `anythingllm-config.md`。
 7. **贯穿全程的治理与评测**：先跑「三方对照」建立基线，再启用 `memory-distill` skill 定期全量沉淀与整理；每次变更后跑配对分层评测，区间跨 0 时复审/重复评测，持续负向证据再收紧写入门控或回滚。见 `12-lifecycle-and-evaluation`。
-8. **贯穿全程的稳态控制**：先设容量硬上限并让 SessionEnd 只留证不强制抽取，再做向量库 diff 同步与对账，最后接入可逆降级与有界区域重写。见 `13-memory-homeostasis`。
+8. **贯穿全程的稳态控制**：先设容量硬上限与获批的原始记录保留期限，让 SessionEnd 只在数据策略允许时留最小证据、不强制抽取；再做向量库 diff 同步与对账，最后接入保留期校验、可逆降级与有界区域重写。见 `13-memory-homeostasis`。
 9. **贯穿全程的 token-space 治理**：先写 L2 检索线索表并跑三方对照基线，再制度化动态 pin/unpin，最后在 `memory-distill` 试点 worktree 并发分片。见 `14-token-space-learning`。
 
 ## 合规红线
