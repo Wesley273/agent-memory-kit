@@ -187,6 +187,14 @@ StaleWorld 评测显示，当底层数据/API 静默变化时，旧记忆仍被�
 
 ## 八、来源
 
+### 评测基准补充（用于界定覆盖范围，不作为跨论文分数排行榜）
+
+- [MemoryAgentBench](https://arxiv.org/abs/2507.05257)：以增量多轮交互评估准确检索、测试时学习、长程理解和选择性遗忘。适合作为记忆能力维度清单；它本身不等同于真实工具执行评测。
+- [MemoryArena](https://proceedings.mlr.press/v306/he26am.html)：评估多会话、子任务相互依赖的 memory-agent-environment 闭环，覆盖行动与反馈。适合参考任务结构；不同领域使用不同成功指标，结果不应合并成一个通用分数。
+- [Mem2ActBench](https://aclanthology.org/2026.acl-long.370/)：评估历史记忆如何用于工具选择和参数 grounding。论文报告参数 F1、BLEU-1 和严格工具准确率；本 kit 的轻量回归可借鉴分项思路，不应声称与该 benchmark 等价。
+
+以上论文的任务集、模型和指标并不相同。引用其结果时保留各自实验口径；本 kit 的团队内回归只用于追踪同一配置随记忆变更的前后差异。
+
 - Memory-R1: *Enhancing Large Language Model Agents to Manage and Utilize Memories via Reinforcement Learning*, arXiv 2508.19828（知乎解读：zhuanlan.zhihu.com/p/1947333780600783152）
 - *Are We Ready For An Agent-Native Memory System?*（12 系统四模块评测，局部维护 vs 全局重组）
 - *Memory Tax* / MemTrapBench / StaleWorld（2026 记忆净收益、错误记忆扭曲推理、静默漂移）
