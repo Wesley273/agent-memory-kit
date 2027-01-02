@@ -81,7 +81,7 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 
 ### C. 知识图谱 / GraphRAG —— 关系、多跳、时序、可追溯
 
-- 有效性：Milvus Vector Graph RAG 在三个多跳基准上 Recall@5 从 73.4% 提到 **87.8%**（+19.6pp，MuSiQue +31.4pp）；企业文档评测里跨文档实体解析类题目 GraphRAG 15/15 通过、向量 RAG 6/15，且 GraphRAG 无"未引证"回答。
+- 有效性：Milvus Vector Graph RAG 项目报告的三基准平均 Recall@5 为 Naive RAG 73.4%、Vector Graph RAG 87.8%，相差 **+14.4 个百分点**；MuSiQue 单项为 55.6%→73.0%（+17.4 点）。这是项目作者在公开 QA 基准上的报告，基线与配置见其评测表，不代表企业语料收益。此前流传的“+19.6pp / MuSiQue +31.4pp”与该表不符，且本章未找到“企业实体解析 15/15 对 6/15”的可追溯一手出处，因此移除这两项数字。
 - Agent 记忆场景：Zep/Graphiti 用带 `valid_at` / `invalid_at` 的时序知识图谱，时序矛盾召回 94.2% vs 纯向量 86.1%，多跳关系召回 88.5% vs 42.3%（厂商口径，方向性参考）。
 - **代价与失败模式**：索引成本高（图抽取约占 GraphRAG 索引成本 75%，整体可能比传统 RAG 高 10–50 倍）；实体抽取准确率 60–85% 依赖领域调优；简单事实上可能退化（多源自报约 -13%）；让模型自由生成 Cypher 会因查询失败直接导致错检。
 - 正确用法：**向量命中实体 → 扩展子图**，或用预验证查询模板，而不是让 agent 裸写图查询。LazyGraphRAG 可把索引成本降到接近向量 RAG 量级。
@@ -140,7 +140,7 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
    - **载体校准**：AnythingLLM UI 的 `Accuracy Optimized` 是「多召回 + 重排」，不是 BM25 混合检索；LanceDB 底层支持 hybrid（vector + FTS），需显式启用。务必用精确编号测试验证（见 `11-hook-driven-memory/anythingllm-config.md`）。
 2. **评测集按查询类型分层并拆开检索/重排诊断**：覆盖编号、改写、约束、列全清单和多跳关系问题。对有 gold evidence 的多跳样例，分别记录候选池 Recall@50、最终上下文 Recall@5（以及证据链是否完整）、答案正确率与延迟/调用成本；若 gold 大多未进候选池，优先改召回或迭代检索；若 gold 在池内却未进 top-5，再评估重排策略。oracle bridge 注入只作离线机制诊断，不计作可部署方案收益。
 3. **阶段 2（Cognee 图记忆）**：将图层作为关系查询的候选方案，而不是预设必需层。先用同一分层评测集对比不建图的基线、实体/桥接重排与图扩展；只有图层对本地多跳证据覆盖或答案正确率有稳定增益，且延迟、索引维护和实体解析成本可接受时才引入。若采用图，使用"向量命中实体 → 扩展子图"避免裸写 Cypher。
-4. **阶段 3（Graphiti 时序层）**：触发条件从"事实过期"扩展为"否定/全称/聚合/时序类查询占比高"，因为这类查询向量在原理上无解。
+4. **阶段 3（Graphiti 时序层）**：触发条件包括事实过期、需要审计某时点真值或时序关系查询占比高。否定/全称/聚合应进一步区分：否定可用明确属性/词法约束，全称和聚合优先交给 SQL 或其他结构化查询；不要把这些都归到时序图谱，也不要因单次相似度排序缺少保证就宣称完整系统“原理上无解”。
 5. **新增阶段 1.5**：agentic 路由层——只对复杂查询启用，配 max_steps 与停止判据，配合显式重排而非替代它。
 6. **路由绑定触发事件（Hook 驱动升级）**：路由表决定「怎么查」，但此前缺「何时查」。落地迭代把 hook 升级为记忆循环执行器：SessionStart 做定向背景检索、卡住检测（连续相同错误 ≥3 次等）强制打断盲试并按路由检索历史解法、SessionEnd 产出候选增量交由离线 `memory-distill` skill 全量定稿。**卡住时手里的精确错误码/字段名正是纯向量弱项，所以卡住检索必须带词法精确路由兜底**——这是「按类型路由」与「Hook 闭环」的耦合点。详见 `11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md`。
 7. **评测验证净收益**：路由与检索策略是否真的有效，须用分层评测集 + 三方对照（无记忆 / 纯轨迹搜索 / 蒸馏记忆）验证，监控「蒸馏增量」与「记忆税」，见 `12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md`。
@@ -174,6 +174,6 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 - Anthropic, [*Introducing Contextual Retrieval*](https://www.anthropic.com/news/contextual-retrieval)
 - [*Rethinking Retrieval: From Traditional RAG to Agentic and Non-Vector Reasoning Systems in the Financial Domain*](https://arxiv.org/abs/2511.18177)（SEC 文件检索；150 道问题，预印本）
 - T2-RAGBench 与 SEC 企业文档 GraphRAG 评测（其具体数字及原始来源待单独核实，不用于本章当前决策表）
-- Microsoft GraphRAG / LazyGraphRAG；Milvus Vector Graph RAG
+- Microsoft GraphRAG / LazyGraphRAG；Milvus [Vector Graph RAG 评测表与实现](https://github.com/zilliztech/vector-graph-rag)：项目报告的三基准 Recall@5 平均值和各项配置，属于作者报告，迁移到本 kit 前需本地复测。
 - Zep / Graphiti 时序知识图谱评测
 - AWS, *Keyword Search Is All You Need*, AAAI 2026；*Is Agentic RAG worth it?*, ACL 2026
