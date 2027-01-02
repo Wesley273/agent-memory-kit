@@ -118,6 +118,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 - Xia, Wu, and Park. [Passes Alone, Fails Together: Benchmarking Semantic Coordination in Parallel LLM-Agent Development (STALE)](https://arxiv.org/abs/2609.25396), 2026 preprint. 对单个 patch 与 patch 组合运行同一测试，把组合后新增失败作为语义干扰；对应工程落点：`14-token-space-learning/TOKEN-SPACE-POLICY.md` 在 worktree 并行蒸馏中加入分片单独回归 + 合并后回归。作者报告的构造任务与 mined PR 结果差异很大，不能外推成本 kit 并发干扰率。
 - Uddin et al. [From Recall to Forgetting: Benchmarking Long-Term Memory for Personalized Agents (Memora)](https://arxiv.org/abs/2604.20006), 2026 preprint. 覆盖记忆、推理和推荐任务，并关注无效旧记忆复用；对应工程落点：评测模板记录新旧值同在时的旧值回答/行动率。其 FAMA 指标不直接移植为本 kit 的通用分数。
 - Yagubyan. [The Coin Flip Judge? Reliability and Bias in LLM-as-a-Judge Evaluation](https://arxiv.org/abs/2606.13685), 2026 preprint；Qian et al. [Who can we trust? LLM-as-a-jury for Comparative Assessment](https://proceedings.mlr.press/v306/qian26i.html), ICML 2026. 研究自动评审的运行间波动、位置偏差和评审可靠性差异。对应工程落点：评测报告登记盲化、重复判分、顺序互换与人工抽样复核；不把论文中的数值当成本项目阈值。
+- Dwork et al. [Generalization in Adaptive Data Analysis and Holdout Reuse](https://proceedings.neurips.cc/paper_files/paper/2015/hash/bad5f33780c42f2588878a9d07405083-Abstract.html), NeurIPS 2015. 研究根据同一 holdout 的反馈自适应提出和选择后续假设时产生的泛化风险；对应工程落点：把调参与确认任务隔开，记录 holdout 查看/使用历史，固定样本分析或预先登记有效的序贯查看方案。这里采用数据隔离的简化工程实践，不声称实现论文的 reusable-holdout 机制。
 
 ### 记忆治理与检索
 
