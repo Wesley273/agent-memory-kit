@@ -134,13 +134,13 @@ memory-distill skill（离线，定期/队列积压触发）
 自动沉淀比人工写更容易制造噪声。以下六条是硬约束：
 
 1. **单条覆盖优先于新增**：写前按规范键/标题查重，已存在就更新原笔记并标记 `updated`，**绝不堆叠多个版本**。否则新旧经验并存、旧版相似度高反复命中，正是记忆污染的来源（见 `00-architecture`）。
-2. **脱敏在入库前拦**：hook 自动沉淀时最容易把环境变量、token、客户信息顺手写进笔记。命中密钥/PII 正则直接拒绝，转入本地加密暂存并提示人工处理。
+2. **脱敏在持久化前拦**：hook 自动沉淀时容易把环境变量、token、客户信息写入记忆。扫描器只是 best-effort；按最小必要原则先删减/脱敏，密钥或无法安全处理的个人/客户敏感内容不进入普通 raw-log、笔记或索引。业务确需暂存时使用隔离、加密、访问受限且有批准 TTL 的 quarantine，并提示授权人员处理；到期按 `HOMEOSTASIS-POLICY.md` 清理。
 3. **置信度分级**：按 schema 使用 `confidence: high / medium / low`，并用 `evidence_type` 区分已核实来源、观察和推断；检索时优先引用高置信度且来源可回查的内容。
 4. **时效与淘汰**：每条笔记带 `created/updated`；易变事实在来源给出或团队验证过边界时，记录 `valid_from`（含）与 `valid_until`（不含），并保留 `verified_at`、`source_refs`。边界缺失不代表永久有效，当前值仍需回查权威来源。
 5. **延迟预算**：SessionStart ≤1s（超时降级）；卡住检索 ≤5s；SessionEnd 异步执行，不拖慢退出。
 6. **权限隔离**：AnythingLLM 的 workspace 按项目/角色划分；Developer API key 限定 scope 与 workspace（v1.21.0 起支持），hook 只用最小权限 key。
 7. **在线只产候选**：Hook 不做全局冲突仲裁与全量整理，统一交给离线 `memory-distill` skill；用评测集验证净收益（见 `12-lifecycle-and-evaluation/`）。
-8. **容量硬上限与可逆降级**：活跃层设预算上限，超 80% 触发降级，100% 冻结准入；降级沿 FULL→COMPRESSED→SKELETAL→TRACE 可逆阶梯，原始记录留冷链供再结晶，不做不可逆删除（见 `13-memory-homeostasis/`）。
+8. **容量上限与可逆降级**：活跃层设预算上限，超 80% 触发降级，100% 冻结准入；容量压力下沿 FULL→COMPRESSED→SKELETAL→TRACE 可逆降级。原始记录只在批准保留期内留冷链供再结晶；到期处置按策略执行（见 `13-memory-homeostasis/`）。
 
 > 反例警示：如果 SessionEnd 不加去重，每次会话都生成一份「某某问题解法」，两周后向量库里会有 20 份近似笔记，检索到的全是互相矛盾的历史版本。**闭环的前提是覆盖机制可靠。**
 

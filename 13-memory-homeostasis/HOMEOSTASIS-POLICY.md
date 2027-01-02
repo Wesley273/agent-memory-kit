@@ -13,7 +13,7 @@
 | L1 指令 | CLAUDE.md / .claude/rules/ | 单文件 ≤8KB，总计 ≤25KB | 提醒分流到 skill / rules | 禁止新增，改现有条目 |
 | L2 自动记忆 | `MEMORY.md` | 200 行 / 25KB（Claude Code 原生截断线） | 合并同实体条目 | 低生存价值条目降级到 L3 |
 | L3 活跃知识 | 原子笔记 FULL + AnythingLLM 活跃 workspace | 按团队定，例如 500 篇 / 3000 chunk（起步可取当前规模的 1.2×） | 启动 `memory-distill` 区域重写 | 门禁：新候选只能进冷链，直到腾出配额 |
-| L3 冷链 | raw-log / Archive / TRACE 索引 | 不设上限（廉价存储） | — | 只保留溯源与再结晶材料，不进向量库 |
+| L3 冷链 | raw-log / Archive / TRACE 索引 | 容量预算与保留期限分开配置；按已批准的期限到期处置 | — | 保留期内供溯源/再结晶，不进活跃向量库；到期后按删除流程清理 |
 
 **配置示例**（`memory-budget.yaml`）：
 
@@ -25,8 +25,21 @@ budget:
   l3_active_chunks: 3000
   demote_at_ratio: 0.80
   admit_freeze_at_ratio: 1.00
-  raw_log_retention_days: 365   # 冷链原始记录至少保留一年，供再结晶
+  raw_log_retention_days: 90    # 仅为示例；由数据负责人按用途/类别批准，表示期限而非最低保留期
+  quarantine_retention_days: 7  # 仅为示例；敏感命中暂存的短期限，之后删除或由授权人员处理
 ```
+
+容量预算不等于保留期限。生产配置必须明确数据类别、用途、责任人和保留期限；未获批准的期限不得以本例数字替代。原始轨迹在期限内保持可追溯、避免覆盖，**不表示必须永久保存**。敏感数据应在持久化前尽量剔除；无法安全脱敏的候选不进入普通 raw-log 或索引，若业务确需暂存则放入隔离、加密、访问受限且有短期 TTL 的 quarantine。加密降低未授权访问风险，不延长数据保留必要性。
+
+Git 中删除工作树文件不会删除旧 commit、远端副本或其他 clone。优先将原始轨迹放在有访问控制和 TTL 的数据存储中；若团队选择 Git 版本化，必须把仓库历史、远端、clone、备份纳入保留/删除范围，并避免提交密钥或不应长期保留的敏感原文。不能保证所有副本同步处置时，不应把 Git 当作有 TTL 的原始轨迹存储。
+
+### 到期与删除传播
+
+1. 每条原始记录和派生笔记绑定数据类别/保留策略标识与 `retention_until`；该字段表示数据删除期限，和 `valid_until`（事实何时失效）不同。
+2. 到期扫描先按 `source_refs` / `archive_ref` 找出派生笔记、向量文档/chunk、评测副本、缓存和可控副本；先阻止检索与再结晶，再按存储系统能力执行删除，并在 registry 记录完成状态。
+3. 对暂时无法逐项删除的备份，记录备份保留上限和到期清除流程；恢复演练必须再次应用已完成的删除清单，防止过期数据复活。
+4. 审计只留最小必要的操作时间、对象 ID/哈希、处置结果和失败类别，不复制被删除的正文或敏感片段。失败项进入重试/告警队列，不标记为已完成。
+5. 法定/业务保留例外只能由责任人显式批准并记录范围、依据和复核/终止时间；例外到期后回到常规处置流程。
 
 ---
 
@@ -97,7 +110,7 @@ survival_score = U × D × R × B × C
 
 **在线 Hook 只做三件事，不做定稿**：
 
-1. 把原始带时间戳片段追加到 `raw-log/YYYY-MM.md`（含会话 ID、轨迹指针、脱敏后文本），**不调用 LLM 抽取、不进向量库**。
+1. 把最小必要的脱敏后片段追加到 `raw-log/YYYY-MM.md`（含会话 ID、轨迹指针、`retention_until`），**不调用 LLM 抽取、不进向量库**；无法安全脱敏的内容拒绝写入普通冷链，按隔离暂存策略处理。
 2. 计算复现信号：规范键 + 轻量 embedding 查最近 30 天 raw_log，统计同类语义簇出现次数。
 3. 仅命中下列任一条件，才写入「待沉淀队列」供 `memory-distill` 定稿：
 
@@ -124,6 +137,8 @@ CREATE TABLE doc_chunk_registry (
   version INTEGER NOT NULL DEFAULT 1,
   status TEXT NOT NULL DEFAULT 'active',  -- active | deleted | superseded
   fidelity TEXT NOT NULL DEFAULT 'full',
+  retention_until TIMESTAMPTZ,
+  disposition_reason TEXT,
   ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   deleted_at TIMESTAMPTZ,
   PRIMARY KEY (doc_id, chunk_id)
@@ -133,6 +148,7 @@ CREATE TABLE doc_chunk_registry (
 - `doc_id`：源文件路径 / 原子笔记规范键（**不要用自增 ID**）
 - `chunk_id`：`sha256(doc_id + 规范化chunk文本 + 文档内序号)`；未变则 no-op，避免重复 embedding
 - `content_hash`：整篇文档哈希，用于快速判断是否变化
+- `retention_until` / `disposition_reason`：记录过期时间和处置原因；raw-log 与派生项也要能按来源关联到该 registry
 
 ### 5.2 同步顺序（先加后删）
 

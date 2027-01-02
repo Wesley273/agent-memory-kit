@@ -91,11 +91,11 @@ git tag "pre-distill-$(date +%Y%m%d-%H%M)"
 1. 按**主题 / 任务族**选一个工作区域（≤30 条），不跨主题大锅烩
 2. 把该区域视为**只读证据**，允许有限步核查 `source` 轨迹与 `premises`
 3. 一次性合成紧凑替代集并 **supersede 原区域**——旧条目默认不留在活跃层，自动完成抽象、去重、冲突消解与遗漏式遗忘
-4. 原区域完整移入冷链（raw_log / Archive），保留再结晶材料；git tag 打批次快照
+4. 原区域在其批准的保留期内移入冷链（raw_log / Archive），供再结晶；git tag 仅保存非敏感变更快照，不能绕过到期清理
 5. 按**规范键**（实体 + 属性 + 作用域）聚类，不只看向量相似度；决策区分度高（`decision_critical`）的条目不可被合并
 6. 输出「冲突仲裁清单」：无法自动判定的矛盾条目进入待人工确认列表，不擅自覆盖
 
-> 警示（arXiv:2605.12978）：LLM 反复压缩轨迹会让记忆效用先升后降甚至低于无记忆。**原始记录必须作为第一类证据不可变地保留**，重写只针对活跃层替代集，并且必须过步骤 6 的评测门禁。
+> 警示（arXiv:2605.12978）：LLM 反复压缩轨迹会让记忆效用先升后降甚至低于无记忆。**原始记录在批准的保留期限内作为第一类证据保存，不被活跃层重写覆盖**；到期处置按 `13-memory-homeostasis/HOMEOSTASIS-POLICY.md` 执行。重写只针对活跃层替代集，并且必须过步骤 6 的评测门禁。
 
 **并发分片（受控试点，见 `14-token-space-learning/TOKEN-SPACE-POLICY.md` 第三节）**：当待处理区域 ≥2 个且已有单 agent 对照基线时，按主题/任务族/时间窗切为有界区域。固定两组的模型、任务、总 token / 调用上限和时间预算；试点从 2 个 worktree 开始，每个 subagent 在独立 git worktree 内执行上述重写，再 merge 回主分支。冲突生成仲裁清单交主 agent 或人工，**严禁 last-writer-wins 式整体覆盖**；质量收益未覆盖额外调用与仲裁成本时，不扩大并发。
 
@@ -105,7 +105,7 @@ git tag "pre-distill-$(date +%Y%m%d-%H%M)"
 - 补齐 frontmatter：`title / created / updated / tags / source / confidence / status`；易变事实在有依据时记录 `valid_from / valid_until / premises`，并保留可定位的 `source_refs / evidence_type / verified_at`。未知边界不得编造，缺失不表示永久有效
 - 一文件一事，100–300 字；过长则拆分，过短则合并
 - 补双向链接 `[[...]]`，孤立笔记补索引或归档
-- 标记过期与逻辑遗忘：不物理删除，保留可追溯性
+- 标记事实过期与逻辑遗忘：通常保留可追溯历史；到达数据保留期限时按策略物理处置，并清理派生项
 - 补保真度字段：`fidelity / recurrence / last_accessed / survival_score / archive_ref`（见 `03-knowledge-base/frontmatter-schema.md`）
 
 ### 步骤 4.5：容量降级（稳态硬动作）
@@ -159,6 +159,7 @@ git tag "pre-distill-$(date +%Y%m%d-%H%M)"
 ## 六、安全与审计
 
 - 脱敏在入库前拦，密钥/PII 转本地加密暂存并提示人工处理
+- 冷链与暂存区必须有数据类别、责任人和批准的保留期限；到期清理需传播到派生笔记、向量索引、评测副本和可控缓存。加密暂存不等于可无限期留存
 - 每批次日志含执行时间、操作人/agent、输入哈希、变更摘要
 - 按角色控制 workspace 访问权限，API key 限定最小 scope
 - 私有化交付时说明：知识库存储位置、变更留痕方式、回滚流程

@@ -20,6 +20,7 @@ premises:
   - 结论适用于 API v2 的字段定义
 evidence_type: primary_source
 verified_at: 2026-03-12
+retention_until: 2026-06-12T00:00:00Z # 示例；按已批准策略计算
 confidence: high
 scope: 2-Areas
 status: current
@@ -41,6 +42,7 @@ status: current
 | `premises` | 否 | 字符串数组 | 记录结论依赖的可检查条件（如 API/schema 版本、环境假设或适用范围）；条件变化时触发复核，不能代替 `source_refs` |
 | `evidence_type` | 否 | `primary_source` / `secondary_source` / `observation` / `inference` | 区分一手材料、二手解读、直接观察与推断，避免把推断写成已证事实 |
 | `verified_at` | 否 | YYYY-MM-DD | 最近一次核对来源内容的日期；来源会变动时用于安排复核，不代表来源永远有效 |
+| `retention_until` | 按组织保留策略 | ISO 8601 日期/时间或由外部 registry 管理 | 该记录及可追溯派生项的删除期限；与事实有效期 `valid_until` 不同。具体值来自已批准的数据类别策略，不能用“缺字段”表示永久保留 |
 | `confidence` | 是 | `high` / `medium` / `low` | 生成时优先引用高可信内容 |
 | `scope` | 否 | PARA 目录名 | 作用域标注 |
 | `status` | 否 | `current` / `outdated` / `revising` | 淘汰标记 |
@@ -67,5 +69,6 @@ agent 生成答案时应优先引用 high；引用 medium/low 时明确标注不
 
 - 结论变了：**更新原文 + updated 日期 + 必要时降级 confidence**，不要新建"修正版"笔记
 - 确实过时：标 `status: outdated`，保留历史但检索时排除
+- 达到 `retention_until`：触发物理处置流程，沿来源关系清理派生笔记/索引/缓存；不能仅标 `outdated` 后继续留在冷链
 - 这是"写操作支持单条覆盖"原则在文件层的落地
-- **容量超限**：优先可逆降级 `fidelity`（full → compressed → skeletal → trace）并移出 AnythingLLM 活跃 workspace，而不是物理删除；原始记录留在冷链供再结晶。详见 `13-memory-homeostasis/HOMEOSTASIS-POLICY.md`
+- **容量超限**：优先可逆降级 `fidelity`（full → compressed → skeletal → trace）并移出 AnythingLLM 活跃 workspace；在批准的保留期限内，原始记录可留冷链供再结晶。容量降级和到期删除是不同操作，详见 `13-memory-homeostasis/HOMEOSTASIS-POLICY.md`

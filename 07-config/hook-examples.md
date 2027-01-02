@@ -15,7 +15,7 @@ CLAUDE.md 和自动记忆是上下文，**不是强制配置**。要无条件执
 | 类型 | 触发时机 | 记忆职责 | 其他用途 |
 |---|---|---|---|
 | `SessionStart` | 会话开始 | **定向检索**：恢复项目上下文与历史决策 | 注入 CLAUDE.md |
-| `SessionEnd` / `Stop` | 会话结束 | **原始记录 + 门控筛选**：脱敏追加 raw_log、计复现，命中门控才入待沉淀队列 | 写 checkpoint |
+| `SessionEnd` / `Stop` | 会话结束 | **策略允许时才留最小记录 + 门控筛选**：先脱敏与判保留类别，再追加带 TTL 的 raw_log、计复现；命中门控才入待沉淀队列 | 写 checkpoint |
 | `PreToolUse` | 工具调用前 | 卡住计数与阻断盲试 | 拦截危险操作 |
 | `PostToolUse` | 工具调用后 | 更新卡住状态机（失败/无进展计数） | 自动格式化、日志 |
 | `PreCompact` | 上下文压缩前 | 保底 checkpoint，防信息丢失 | — |
@@ -153,11 +153,11 @@ CLAUDE.md 和自动记忆是上下文，**不是强制配置**。要无条件执
 
 ```
 SessionEnd hook（在线，≤几秒）
-  → 脱敏校验（密钥/PII 正则，命中拒绝入库）
-  → 追加带时间戳原始记录到 raw-log/YYYY-MM.md（不进向量库、不调 LLM 抽取）
+  → 最小化与脱敏检查（scanner 只是 best-effort；敏感内容不进普通 raw-log）
+  → 策略允许时追加带时间戳和 retention_until 的记录到 raw-log/YYYY-MM.md（不进向量库、不调 LLM 抽取）
   → 复现计数（规范键 + 轻量 embedding 查近 30 天 raw_log）
   → 仅命中写入门控（复现≥2 / 用户确认 / 重大决策 / 前提变化）才入待沉淀队列
-  → 活跃层占用 ≥100% 时冻结准入，只留 raw_log
+  → 活跃层占用 ≥100% 时冻结候选准入；raw_log 也必须符合保留策略
 
 memory-distill skill（离线，定期/队列积压触发）
   → 全量 ADD/UPDATE/DELETE/NOOP 决策与冲突仲裁

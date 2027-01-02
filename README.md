@@ -21,7 +21,7 @@ flowchart LR
   L3 --> A
   L4 --> A
   A -->|任务断点| CP[Checkpoint]
-  A -->|会话结束 / 问题解决| Raw[脱敏原始轨迹]
+  A -->|策略允许时留证| Raw[最小化脱敏轨迹<br/>受保留期限约束]
   Raw --> Gate[门控与离线蒸馏]
   Gate --> Eval[容量治理 + 回归评测]
   Eval -->|通过后更新| L2
@@ -95,6 +95,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 - 知识库目录**不要放**密钥、身份证号、银行账号——一旦进入检索链路会被切片并被模型读取。
 - 记忆读取权限按角色隔离，越权读取要拦得住。
 - 私有化交付时，把记忆层边界、存储位置、读取审计一并说明。
+- 原始轨迹与派生记忆按数据类别配置保留期限；加密、归档或设为 `outdated` 都不等于永久保留。到期清理需同步覆盖派生笔记、检索索引和评测副本。
 
 ## 参考文献与产品文档
 
@@ -139,3 +140,4 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 
 - [Claude Code: How Claude remembers your project](https://code.claude.com/docs/en/memory). CLAUDE.md 与 auto memory 的职责、加载规则和容量边界。
 - [AnythingLLM API Access & Keys](https://docs.useanything.com/features/api)；[v1.21.0 更新说明](https://docs.anythingllm.com/changelog/v1.21.0). Developer API 与 scoped key 版本边界。
+- [NIST Privacy Framework 1.1](https://www.nist.gov/privacy-framework/using-privacy-framework-11) 与 [NIST SP 800-88 Rev. 2](https://csrc.nist.gov/pubs/sp/800/88/r2/final). 用于数据生命周期、风险化处置与介质清理的治理参考；本 kit 的保留期限仍由部署组织按数据类别与适用要求确定。

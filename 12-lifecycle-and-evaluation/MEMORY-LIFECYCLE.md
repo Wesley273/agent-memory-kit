@@ -34,11 +34,11 @@ Memory-R1 提出学习式的记忆管理器与回答代理：前者在 `{ADD, UP
 
 | 阶段 | 动作 | 在线/离线 | 主要负责人 | 关键规则 |
 |---|---|---|---|---|
-| **1. 捕获（Capture）** | 会话原始记录廉价落盘 + 复现计数；仅命中写入门控才产候选 | 在线 | Hook（SessionEnd / 卡住解决后） | 写入时不做不可逆抽取；原始证据进 raw_log（不入向量库） |
+| **1. 捕获（Capture）** | 在数据策略允许时保存最小化、脱敏的会话记录并计复现；仅命中写入门控才产候选 | 在线 | Hook（SessionEnd / 卡住解决后） | 写入时不做不可逆抽取；raw_log 不入向量库且受批准保留期限约束 |
 | **2. 表示与存储（Store）** | 按作用域分层落盘，补 frontmatter 与元数据 | 在线 + 离线 | Hook 写 raw_log / skill 定稿 | 纯 Markdown + frontmatter；必须命中的走 L1/L2 确定性加载 |
 | **3. 检索与蒸馏（Retrieve & Distill）** | 按查询类型路由召回 → 主动过滤出最小充分子集 | 在线 | Hook + agent | 混合检索 + 重排 + **记忆蒸馏**；注入 ≤2KB/4–6 条 |
 | **4. 维护与演化（Maintain）** | 对每条新事实执行 ADD / UPDATE / DELETE / NOOP；周期性有界区域重写 | 离线为主 | **`memory-distill` skill** | 合并优先于新增；写入门控；冲突仲裁；supersede 原区域 |
-| **5. 遗忘与 GC（Forget）** | 置信度 + TTL + 生存价值 + 可逆保真度降级 + 索引对账 | 离线 | `memory-distill` skill | 容量硬上限；FULL→COMPRESSED→SKELETAL→TRACE；不轻易物理删除 |
+| **5. 遗忘与 GC（Forget）** | 置信度 + TTL + 生存价值 + 可逆保真度降级 + 索引对账 | 离线 | `memory-distill` skill | 容量压力优先可逆降级；到期按保留策略物理处置并清理派生索引 |
 | **6. 评测（Evaluate）** | 分层评测集 + 三方对照 + 记忆税 + 稳态指标 | 离线（定期/变更前后） | `memory-distill` skill | 结果驱动，量净收益、蒸馏增量与边际收益，而非仅召回率 |
 
 > 阶段 4/5/6 是「玩具」与「能长期运行系统」的分水岭。只做捕获和检索，知识库会随会话数线性腐化。
