@@ -33,7 +33,7 @@
 | [**Human-Inspired Memory Architecture for LLM Agents**](https://arxiv.org/abs/2605.08538) | 提出睡眠期巩固、干扰式遗忘、痕迹成熟、检索时再巩固、实体图和多线索检索 | 作者报告 VSCode issue 集去重巩固保留精度 97.2%、存储减少 58%；LongMemEval 大规模设置与 raw retrieval 精度接近（置信区间重叠） | 预印本自报；删除了摘要无法核实的“默认每 6 小时”细节 |
 | [**Auto-Dreamer**](https://arxiv.org/abs/2605.20616) | 将在线采集与离线巩固解耦；选定区域作为只读证据，结合来源轨迹生成替代集并 supersede 原区域 | 作者报告 ScienceWorld 比最强 baseline 高 7 点且活跃记忆小 12×；held-out ALFWorld 记忆小 6× | 预印本自报；kit 借鉴有界重写和来源回查，不要求训练论文中的 consolidator |
 | [**RecMem**](https://arxiv.org/abs/2605.16045) | 轻量 embedding 暂存交互，仅在语义相似交互持续复现时调用 LLM 抽取，并进行 semantic refinement | 作者报告记忆构建 token 成本最多降低 87%，且所测系统准确率更高 | ACL 2026 Findings；kit 借鉴“复现门控”，不承诺同等成本降幅 |
-| **LightMem**（ICLR 2026，arXiv:2510.18866） | 感官记忆预压缩（LLMLingua-2）+ 主题感知短时缓冲 + **睡眠期离线并行更新**；在线只做 soft update，避免实时误删 | 在线 test-time token 最高省 106×/117×，API 调用最高 159×/310×；总 token 最高省 38×/20.9× | **ICLR 2026 已发表** |
+| [**LightMem**](https://arxiv.org/abs/2510.18866)（ICLR 2026） | 感官记忆预压缩 + 主题感知短时缓冲 + **睡眠期离线更新**；在线与离线巩固解耦 | 作者报告在 LongMemEval / LoCoMo 的最高降幅：在线 token 106×/117×、API 调用 159×/310×；总 token 38×/20.9×。这些是各项实验的最高报告值，不是统一的常态收益 | ICLR 2026；数字依赖论文所测 backbone、数据集与设置，本 kit 不承诺同等降幅 |
 | **Mnemon**（arXiv:2609.36059） | **写入时不做任何决定**：只存带时间戳原始记录；System 1 小决策模型做大量快判断（是否需要/是否过时），System 2 LLM 规划搜索；离线只建指向原始记录的索引 | BEAM 从 100K 到 10M token，每题成本仅增 **1.11×**；LoCoMo 91.7% / LongMemEval-S 83.8%（<4k 上下文 token） | 预印本 |
 | **Darwinian Memory**（arXiv:2601.22528） | 把记忆当生态系统：效用驱动自然选择，生存价值 = 边际效用（含冷启动保护）× Sigmoid 时间衰减 × 可靠性惩罚；用肘部法做稳态剪枝，加概率变异防局部最优 | GUI 多应用基准成功率 +18.0%、执行稳定性 +33.9%，同时降低延迟 | 预印本 |
 | **DeMem / 率失真框架**（arXiv:2605.10870） | **决策中心压缩**：记忆价值不是「描述得多忠实」，而是「保住哪些区分会改变决策」；给出精确遗忘边界。只在共享状态会造成决策冲突时才细分记忆槽 | LoCoMo 描述性相似度与证据兼容性的 Spearman ρ 仅 0.103；同等预算下金证据恢复 83% vs 描述性检索 66% | 预印本，含理论保证 |
