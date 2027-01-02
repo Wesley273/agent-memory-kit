@@ -19,7 +19,7 @@
 1. **维护动作没有完备的操作原语**。之前只笼统说「单条覆盖」，遇到「新信息是补充还是修正」「两条矛盾记录怎么仲裁」「这条该不该删」时仍靠 agent 临场判断。
 2. **没有评测就没有净收益证据**。记忆系统不是「加了就好」：2026 年的多项评测（Memory Tax、MemTrapBench、StaleWorld）显示，经过加工 compress/摘要/图谱化的记忆，有时反而不如直接从原始历史检索；静默漂移下检索准确率可从 0.834 崩到 0.184。**不设对照组，你不知道自己上线的是收益还是「记忆税」。**
 
-Memory-R1 的贡献正好对应这两点：
+Memory-R1 提出学习式的记忆管理器与回答代理：前者在 `{ADD, UPDATE, DELETE, NOOP}` 中选择操作，后者从候选记忆中筛选相关项；论文用 PPO / GRPO 的结果驱动奖励进行训练。本文只借用操作原语和下游任务评测思路，**不复现 RL 训练流程，也不把论文结果当作本 kit 的效果证明**。
 - 把记忆维护建模为完备四操作 `{ADD, UPDATE, DELETE, NOOP}`——由记忆管理器对新事实与相关旧记忆做决策，而非硬编码规则
 - 回答前做**记忆蒸馏（Memory Distillation）**：从 Top-K（论文为 60 条）候选中主动筛出最有用的子集，对抗 Lost in the Middle
 - 用**结果驱动奖励**（下游问答 Exact Match）评价记忆操作，把优化目标与最终任务对齐
@@ -195,7 +195,7 @@ StaleWorld 评测显示，当底层数据/API 静默变化时，旧记忆仍被�
 
 以上论文的任务集、模型和指标并不相同。引用其结果时保留各自实验口径；本 kit 的团队内回归只用于追踪同一配置随记忆变更的前后差异。
 
-- Memory-R1: *Enhancing Large Language Model Agents to Manage and Utilize Memories via Reinforcement Learning*, arXiv 2508.19828（知乎解读：zhuanlan.zhihu.com/p/1947333780600783152）
+- Yan et al., [*Memory-R1: Enhancing Large Language Model Agents to Manage and Utilize Memories via Reinforcement Learning*](https://arxiv.org/abs/2508.19828)（arXiv v5，2026-01-14）。论文提出 RL 训练的 Memory Manager / Answer Agent；本 kit 借鉴四操作原语与 outcome-driven 评测，不迁入训练算法。知乎文章只作二手解读，不作为事实依据。
 - *Are We Ready For An Agent-Native Memory System?*（12 系统四模块评测，局部维护 vs 全局重组）
 - *Memory Tax* / MemTrapBench / StaleWorld（2026 记忆净收益、错误记忆扭曲推理、静默漂移）
 - 《Agent 的记忆：从无状态模型到持久心智》（抽取/存储/检索/更新与遗忘四阶段；合并优先于新增；原始记录与压缩视图分离）
