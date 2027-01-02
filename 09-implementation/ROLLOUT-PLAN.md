@@ -83,7 +83,7 @@ docker run -d -p 3001:3001 -v anythingllm:/app/server/storage \
 2. 每篇补 frontmatter（按 `03-knowledge-base/frontmatter-schema.md`）。
 3. 在 AnythingLLM 中建库：Accuracy Optimized（多召回+重排）+ 混合检索校准（精确标识走词法）+ 元数据/工作区过滤、confidence 优先。
 4. **按查询类型路由**（见 `10-retrieval-paradigm`）：精确标识（编号/型号/条款/函数名）强制走词法/哈希匹配，绕过向量相似度；语义模糊走混合检索+重排；≤200k token 的小语料直接整库入 prompt，不必建索引。
-5. **零结果处理**：相似度低于阈值时明确返回"知识库中没有"，不硬凑 top-k——向量 kNN 永不返回空，这是幻觉的直接来源。
+5. **证据充分度门控**：不能只把 top-k 是否为空或 cosine cutoff 当作可答性。按 `12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md` 构造完整/部分支持、相关但无答案、缺失和冲突样例；检查复合问题子项覆盖、是否存在答案证据、来源冲突/有效期，再在校准集选门槛、held-out 集验证。低证据时可拒答或明确指出缺失部分；同时量已答准确率、coverage 和可答题误拒，避免为压低幻觉而把阈值调到过度拒答。
 6. 索引时为块补所属章节标题（Contextual Retrieval），成本可接受时启用。
 7. 检索链路全本地，文档切片不出内网。
 
@@ -92,6 +92,7 @@ docker run -d -p 3001:3001 -v anythingllm:/app/server/storage \
 - 评测集**按四类分组**（编号组/改写组/带约束组/列全清单组），各 10 题，分别量 Recall@k、答案正确率、清单覆盖率——不只看"随机 10 题的整体准确率"
 - 编号组（型号/错误码/条款号）正确识别并走词法路由，无误召回相邻编号
 - 库里不存在的问题能明确回答"没有"，不编造
+- 相关但没有作答证据、部分支持和来源冲突的查询能区分处理；可答问题误拒率与 coverage 已记录
 - 检索结果无过期（status: outdated）和敏感内容
 - 每篇笔记能追溯到原始文档
 - 带约束查询（如"去年那次故障"）能靠元数据过滤正确命中

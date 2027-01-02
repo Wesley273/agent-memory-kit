@@ -105,6 +105,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 ### Agent 记忆与评测
 
 - Hu, Wang, McAuley. [Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions](https://arxiv.org/abs/2507.05257)（提出 MemoryAgentBench；arXiv v4，2026-06）。多轮记忆能力维度与评测设计。
+- Chen et al. [Relevance Is Not Sufficient Evidence: Detecting Evidence Gaps Before Generation in RAG (RINSE)](https://arxiv.org/abs/2609.37469), 2026 preprint. 区分片段语义相关与能实际回答问题的证据，并在生成前判断证据充分度；对应工程落点：按完整/部分支持、相关无答案、缺失和冲突分层，报告作答准确率、coverage 与误拒率；本 kit 不移植论文分数或模型延迟。
 - Yan et al. [Memory-R1: Enhancing Large Language Model Agents to Manage and Utilize Memories via Reinforcement Learning](https://arxiv.org/abs/2508.19828), arXiv v5, 2026-01. 四操作记忆管理与 outcome-driven 评测；本 kit 借鉴机制，不采用其 RL 训练流程。
 - Shen et al. [Mem2ActBench](https://aclanthology.org/2026.acl-long.370/), ACL 2026. 评测记忆对工具选择和参数 grounding 的作用。
 - Pulipaka et al. [Hidden in Memory: Sleeper Memory Poisoning in LLM Agents](https://arxiv.org/abs/2605.15338), arXiv v2 (2026-05-18). 研究外部文档、网页或仓库内容导致伪造记忆写入，并在后续会话被召回、影响代理行动的延迟攻击链；对应工程落点：`12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md` 的记忆安全组，按 Write/Retrieve/Execute/Repair 分段，用模拟工具测危险行动、误拦和修复后复发；论文成功率不外推为本 kit 的基线。

@@ -31,7 +31,7 @@ Google DeepMind / JHU 的《On the Theoretical Limitations of Embedding-Based Re
 
 - **否定反转**："找出不含自动涨价条款的合同"——仅靠语义相似排序可能把含该条款的块排得更高。[《Negation is Not Semantic》](https://arxiv.org/abs/2603.17580) 在 **SciFact proxy benchmark** 上报告：某 adversarial dense 变体 contradiction MRR 为 0.023，BM25 方案为 0.750，Weighted MRR 为 0.790。论文另行报告 TREC 2025 BioGen 官方 track 排名；上述 MRR 不是官方 TREC 分数，也不能由单一 biomedical proxy 推成所有领域的通用差距。
 - **全称/交集/聚合**："有多少家供应商同时出现在两张清单上""列出所有含自动涨价条款的合同"——相似度是连续分数，约束是离散逻辑，只能让生成模型裸算，条目一多就错。
-- **零结果陷阱**：未经阈值或拒答校准的 top-k 检索，在没有相关文档时仍可能返回候选。应设置基于本地验证集校准的相似度/重排阈值，并允许返回零结果；阈值也要评估误拒风险。
+- **检索命中不等于证据充分**：未经阈值或拒答校准的 top-k 检索，在没有可回答证据时仍可能返回候选；即使命中正确实体，片段也可能没有答案所需事实。除允许返回零结果外，还要在生成前检查子问题覆盖、是否存在 answer-bearing passage、来源冲突/过期，并在本地校准集上共同测量已答准确率、coverage 与可答问题误拒率。仅调整 cosine cutoff 不能保证识别「相关但未支持答案」的片段；门控信号应保留可替换性，避免把特定论文的判别器当成通用标准（见 RINSE，arXiv 2609.37469）。
 
 ### 3. 精确标识盲区：SKU / 错误码 / 条款号 / 函数名
 
@@ -171,6 +171,7 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 - Weller et al., [*On the Theoretical Limitations of Embedding-Based Retrieval*](https://arxiv.org/abs/2508.21038), ICLR 2026（LIMIT 数据集）
 - Sahoo et al., [*Negation is Not Semantic: Diagnosing Dense Retrieval Failure Modes for Trade-offs in Contradiction-Aware Biomedical QA*](https://arxiv.org/abs/2603.17580)：MRR 数字来自 SciFact proxy；论文另报告 TREC 2025 BioGen track 结果。领域与任务限制见正文说明。
 - [*MultiHop-RAG*](https://arxiv.org/abs/2401.15391)；Yoon et al., [*Reranking Misses the Bridge: Diagnosing Multi-Hop RAG Failures with Grounded-Bridge Reranking*](https://arxiv.org/abs/2612.06892)：桥接诊断与 oracle 干预的基准、候选池和子集口径见正文对应段落。
+- Chen et al., [*Relevance Is Not Sufficient Evidence: Detecting Evidence Gaps Before Generation in RAG* (RINSE)](https://arxiv.org/abs/2609.37469)：成对控制证据支持度，区分实体相关与真正作答证据；论文跨六个数据集的判别结果属于作者实验，不代表该门控器已在本 kit 验证。
 - Xiao et al., [*GraphRAG-Bench: Challenging Domain-Specific Reasoning for Evaluating Graph Retrieval-Augmented Generation*](https://arxiv.org/abs/2506.02404)：各图方法结果有差异，包含低于无检索模型的具体设置；不把个别方法结果推广到全部 GraphRAG。
 - Anthropic, [*Introducing Contextual Retrieval*](https://www.anthropic.com/news/contextual-retrieval)
 - [*Rethinking Retrieval: From Traditional RAG to Agentic and Non-Vector Reasoning Systems in the Financial Domain*](https://arxiv.org/abs/2511.18177)（SEC 文件检索；150 道问题，预印本）
