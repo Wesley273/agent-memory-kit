@@ -11,10 +11,10 @@
 | 时间 | 进展 | 与本 kit 的关系 |
 |---|---|---|
 | 2023.10 | MemGPT：上下文当 RAM、外部存储当磁盘，函数调用做 page in/out | 对应 L1/L2 常驻 + L3 按需检索的分层思想 |
-| 2025.04 | Sleep-time Compute（arXiv:2504.13171）：空闲期预计算 learned context，测试时计算量约降 5× | 对应离线 `memory-distill`，但其「后台 companion agent 共享常驻块」更彻底 |
-| 2025.08 | *Is a Filesystem All You Need?*：纯文件 + grep 在 LoCoMo 74.0%（gpt-4o-mini） | **佐证本 kit 的纯 Markdown 路线**，同时提醒「agent 会用文件工具」比检索机制更关键 |
-| 2025.09–10 | Memory Omni-Tool + Sleeptime Agent（默认每 5 步异步更新共享 blocks） | 后台整合从「定时脚本」变成「共享常驻记忆的异步 agent」 |
-| 2026.02 | Context Repositories / MemFS：git 版本化记忆目录 + 渐进披露 + 内置 reflection / defragmentation skills | **与本 kit 高度重合**，但多了「动态 pin/unpin」与「worktree 并发」 |
+| 2025.04 | [Sleep-time Compute](https://arxiv.org/abs/2504.13171) 与 Letta [Sleep-time Agent](https://www.letta.com/blog/sleep-time-compute/)：空闲期预计算 learned context，并可由后台 agent 异步改写记忆；论文在 Stateful GSM-Symbolic 与 Stateful AIME 上报告同准确率约减少 5× 测试时计算需求 | 对应离线 `memory-distill`；这是特定推理任务与实验设置的结果，不代表一般 agent 工作负载都能减少 5× 成本 |
+| 2025.08 | [Letta 文件系统记忆实验](https://www.letta.com/blog/benchmarking-ai-agent-memory/)：Letta 报告 GPT-4o mini 在 LoCoMo 上 74.0% | 作为厂商自报的文件检索案例；分数受 harness、数据处理和评测口径影响，不能单独证明纯 Markdown 在本 kit 场景更优 |
+| 2025.09 | Letta [Memory Omni-Tool](https://www.letta.com/blog/introducing-sonnet-4-5-and-the-memory-omni-tool-in-letta/) 允许动态创建、编辑和删除记忆块 | 展示可重组记忆结构；与后台巩固组合时，运行频率可配置，本文不假设固定默认步数 |
+| 2026.02 | [Context Repositories / MemFS](https://www.letta.com/blog/context-repositories/)：git 版本化记忆目录、渐进披露，以及用 worktree 隔离并行初始化任务 | **与本 kit 高度重合**；把动态 pin/unpin 和并发写入作为可吸收机制，不视作已验证的默认配置 |
 | 2026.04 | Context Constitution：写给 agent 看的宪法，授权 agent 重写自身 system prompt | ⚠️ 企业内审计风险高，本 kit **不采纳** |
 | 2026.06 | Memory Models / Red-teaming Context Constitution：模型仍认同自身「短暂性」，prompt 修不好 | 提醒别高估「靠提示词让 agent 自我进化」 |
 | 2026.10 | FrontierMemory：首个 memory-native 基准，测「记忆是否让下游任务变好」 | **值得吸收的评测升维** |
@@ -124,7 +124,7 @@ Context Repositories 的初始化流程用 git worktree 隔离并行 subagent �
 
 ## 六、来源
 
-- MemGPT: *Towards LLMs as Operating Systems*（2023.10）；Sleep-time Compute, arXiv:2504.13171（2025.04）
-- Letta: *Benchmarking AI Agent Memory: Is a Filesystem All You Need?*（2025.08）；*Context Repositories: Git-Based Memory for Coding Agents*（2026.02）；*Context Constitution*（2026.04）；*Red-Teaming the Context Constitution*（2026.06）
+- MemGPT: *Towards LLMs as Operating Systems*（2023.10）；[Sleep-time Compute](https://arxiv.org/abs/2504.13171)（2025.04）；[Letta Sleep-time Compute](https://www.letta.com/blog/sleep-time-compute/)（2025.04）；[Memory Omni-Tool](https://www.letta.com/blog/introducing-sonnet-4-5-and-the-memory-omni-tool-in-letta/)（2025.09）
+- Letta: [Benchmarking AI Agent Memory: Is a Filesystem All You Need?](https://www.letta.com/blog/benchmarking-ai-agent-memory/)（2025.08）；[Context Repositories: Git-Based Memory for Coding Agents](https://www.letta.com/blog/context-repositories/)（2026.02）；*Context Constitution*（2026.04）；*Red-Teaming the Context Constitution*（2026.06）
 - Letta: [FrontierMemory leaderboard](https://frontiermemory.com/) 与 [changelog](https://frontiermemory.com/changelog/)（版本、基线与成本口径）；*Evaluating Memory in Production Agents / Context-Bench V2*（2026.07）；[Is Trajectory Search All You Need for Agent Memory?](https://www.letta.com/blog/is-search-all-you-need/)（2026.12）；[Swarm Harnesses](https://www.letta.com/blog/swarm-harness/) 与 [Studying Swarm Architectures](https://www.letta.com/blog/studying-swarm-architectures/)（2026.12，分数与成本受模型/架构影响）；[Context Repositories](https://www.letta.com/blog/context-repositories/)（git-backed memory 和 worktree 并行机制）
 - 互补证据：arXiv:2605.12978（巩固效用先升后降、原始情节须留证）、CrystalMem（arXiv:2608.00303）
