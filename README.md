@@ -46,7 +46,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 >
 > 关键认知 5（稳态治理）：**只进不出的记忆系统会熵增到失效**。四原语解决正确性，不解决容量；必须给每层设硬上限，用「原始记录留证 + 复现才巩固 + 可逆保真度降级（FULL→COMPRESSED→SKELETAL→TRACE）+ 有界区域重写 + 向量库对账」把无限增长变成稳态。详见 `13-memory-homeostasis`。
 >
-> 关键认知 6（Token-space 学习，Letta 对照）：**留证 ≠ 拿现场搜索当记忆**。冷链 `raw_log` 是再结晶材料，活跃层仍要靠门控蒸馏；L2 常驻记忆兼作「检索触发器」，离线蒸馏可用 git worktree 并发分片，评测须用「无记忆 / 纯轨迹搜索 / 蒸馏记忆」三方对照证明加工增量。借鉴机制，不迁入 Letta runtime。详见 `14-token-space-learning`。
+> 关键认知 6（Token-space 学习，Letta 对照）：**留证 ≠ 拿现场搜索当记忆**。冷链 `raw_log` 是再结晶材料，活跃层仍要靠门控蒸馏；L2 常驻记忆兼作「检索触发器」，git worktree 并发分片先作为受预算约束的试点，评测须用「无记忆 / 纯轨迹搜索 / 蒸馏记忆」三方对照证明加工增量。借鉴机制，不迁入 Letta runtime。详见 `14-token-space-learning`。
 
 ## 目录导航
 
@@ -75,7 +75,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 | [13-memory-homeostasis/MEMORY-HOMEOSTASIS.md](13-memory-homeostasis/MEMORY-HOMEOSTASIS.md) | **范式升级：稳态预算、显式遗忘、可逆降级与索引卫生（2025–2026 论文）** | 原子笔记/memory/向量库无限增长 |
 | [13-memory-homeostasis/HOMEOSTASIS-POLICY.md](13-memory-homeostasis/HOMEOSTASIS-POLICY.md) | **稳态可执行配置：容量预算、生存价值公式、写入门控、索引对账** | 无限增长、检索稀释、陈旧命中 |
 | [14-token-space-learning/TOKEN-SPACE-LEARNING.md](14-token-space-learning/TOKEN-SPACE-LEARNING.md) | **第五次范式升级：Letta 对照、Search vs Dreaming、四条可吸收机制与不照搬边界** | 检索触发、离线学习效率、评测升维 |
-| [14-token-space-learning/TOKEN-SPACE-POLICY.md](14-token-space-learning/TOKEN-SPACE-POLICY.md) | **可执行规范：检索线索表、动态 pin/unpin、worktree 并发蒸馏、三方对照评测** | 主动检索、蒸馏提速、证明加工净收益 |
+| [14-token-space-learning/TOKEN-SPACE-POLICY.md](14-token-space-learning/TOKEN-SPACE-POLICY.md) | **可执行规范：检索线索表、动态 pin/unpin、worktree 并发试点、三方对照评测** | 主动检索、蒸馏提速、证明加工净收益 |
 
 ## 落地顺序（按见效速度）
 
