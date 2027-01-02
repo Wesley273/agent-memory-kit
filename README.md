@@ -104,6 +104,8 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 
 ### Agent 记忆与评测
 
+- Wang. [MemDelta: Controlled Baselines and Hidden Confounds in Agent Memory Evaluation](https://arxiv.org/abs/2606.29914), 2026 preprint. 在 LongMemEval-S 和其模型/检索栈中展示回答模型、embedding 与检索管线是记忆评测的混杂因素；对应落点：一次只变一个组件，报告模型/embedding/检索/judge 版本，并固定其余设置。论文数字不外推为本 kit 的效果。
+- Goyal and Ray. [Does Your Agent’s Memory Survive a Model Upgrade? A Controlled Study of Memory Portability](https://arxiv.org/abs/2609.05339), 2026 preprint. 在 48 个合成历史、两种小模型上比较 reader/writer 迁移、表示形式与 embedding 迁移；作者报告迁移方向不对称、混合 embedding 未达到完整重嵌的收益，且保留原始来源有助于修复。对应落点：按方向进行迁移评测、隔离构建完整候选索引、保留可用源证据与旧 generation；不采用其数值作通用阈值。
 - Hu, Wang, McAuley. [Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions](https://arxiv.org/abs/2507.05257)（提出 MemoryAgentBench；arXiv v4，2026-06）。多轮记忆能力维度与评测设计。
 - Chen et al. [Relevance Is Not Sufficient Evidence: Detecting Evidence Gaps Before Generation in RAG (RINSE)](https://arxiv.org/abs/2609.37469), 2026 preprint. 区分片段语义相关与能实际回答问题的证据，并在生成前判断证据充分度；对应工程落点：按完整/部分支持、相关无答案、缺失和冲突分层，报告作答准确率、coverage 与误拒率；本 kit 不移植论文分数或模型延迟。
 - Dong et al. [Know Before You Fetch: When Does Confidence-Based Retrieval-Budget Allocation Pay Off?](https://arxiv.org/abs/2606.29959), arXiv v2 (2026-11). 在匹配平均 passage 预算下比较 confidence-based 分配与简单固定策略，显示收益取决于预算、语料和模型，probe latency 可能抵消收益；对应工程落点：仅作为可选实验，必须报告同预算基线、零检索比例与探测成本，不默认启用 adaptive top-k。

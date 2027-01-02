@@ -54,6 +54,7 @@
 - 用合成文件/API 观察构造读取后 source mutation、非重叠编辑、派生总结和多 agent 并发修改：验证 stale dependency 被定位、复读后才允许依赖它的敏感动作、无版本来源不会被报告为“已同步”；记录 stale-action、false-invalidation、额外读取/延迟
 - 索引事件重复投递为 no-op、乱序旧 revision 不回滚 active generation；在 upsert、generation 切换和旧 chunk 清理各处注入中断后可幂等恢复
 - 异步写入按 `expected_event_id` 验证事件进入 active generation；超时回退权威源或明确 stale/blocked；用同一事件回放同步/异步路径并记录可见性延迟、backlog、陈旧读取与分阶段成本
+- 回答/蒸馏/embedding/检索/judge 组件升级先登记版本与唯一变化因素；embedding 变更从合规源快照隔离构建新 generation，旧新索引用相同查询和任务集比较，过门禁后经现有 release/CAS 切换并保留可回滚 generation；来源不可用时不宣称已完整重建
 - 对合并/改写型构建器，按新增 chunk/token 分桶记录边际成本与库规模；连续批次成本上升时排除重试和版本/输入变化，再比较局部 compact 与完整 rebuild 的成本、评测质量和回滚能力；候选 generation 仍须经过发布门控
 - compact/rebuild 发布前核验派生来源、授权范围、保留期限与易变事实前提未被放宽，抽样回归和撤销/删除传播通过；失败时保留旧 active generation 或 blocked，不以成本降低代替正确性验收
 - 评测开跑前登记唯一主指标、少量关键发布切片与护栏；多切片承担正式 go/no-go 时预先定义比较族和多重比较处理，探索性切片不作确认性发布依据，稀疏切片结果为未定时不得声称已证明无风险/无回退
