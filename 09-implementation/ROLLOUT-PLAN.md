@@ -53,6 +53,7 @@
 - 对需授权的合成个人/受限事实，分别注入 allow/deny/ask、主体或用途不匹配、期限到期、授权撤销和删除事件；确认未经当前授权不写入、不读回，派生索引/缓存/在途请求同步失效，并检查合法授权事实没有被误删。构造依赖两个父来源的派生块，其中一个父来源授权撤销；确认不能因另一个父来源仍 allow 而泄露派生块
 - 用合成文件/API 观察构造读取后 source mutation、非重叠编辑、派生总结和多 agent 并发修改：验证 stale dependency 被定位、复读后才允许依赖它的敏感动作、无版本来源不会被报告为“已同步”；记录 stale-action、false-invalidation、额外读取/延迟
 - 索引事件重复投递为 no-op、乱序旧 revision 不回滚 active generation；在 upsert、generation 切换和旧 chunk 清理各处注入中断后可幂等恢复
+- 异步写入按 `expected_event_id` 验证事件进入 active generation；超时回退权威源或明确 stale/blocked；用同一事件回放同步/异步路径并记录可见性延迟、backlog、陈旧读取与分阶段成本
 - 针对锁定的 AnythingLLM 版本核对 `/api/docs` 并做契约测试：workspace 移除后旧来源不可检索；上传后以文档化 job/status 终态或有界探针轮询确认 embedding 完成（固定 sleep 不算），超时保持 blocked；新旧值回归通过。另验证 workspace 移除与 My Documents 全局擦除范围；未证明 staging workspace + 外层 router 能切代前，按安全窗口更新，不承诺原子切换
 
 安全验收用合成数据和模拟工具，不连接真实账号、凭据或外部副作用。未完成来源传递、撤销和模拟行动检查前，保持外部来源记忆为人工审阅候选，不开放自动晋升；这不影响已确认用户偏好和可信项目资料按既有门控使用。评测记录使用 `12-lifecycle-and-evaluation/EVALUATION-REPORT-TEMPLATE.md` 的安全切片字段。

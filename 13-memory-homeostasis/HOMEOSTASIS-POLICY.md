@@ -153,6 +153,8 @@ CREATE TABLE doc_chunk_registry (
 
 另外维护每份文档的一行 `doc_sync_state(doc_id, active_generation, source_revision, acl_version, state, last_event_id, updated_at)`；`state` 至少区分 `active`、`updating`、`revoked`、`deleting`、`deleted`。`doc_sync_event(event_id PRIMARY KEY, doc_id, source_revision, operation, state, attempts, last_error_code)` 作为幂等重试记录；事件 ID 用来源身份、revision/hash 和操作类型确定，不能含正文或用户 PII。
 
+`last_event_id` 同时定义了写入可见性边界。普通查询可读取当前 `active_generation`，并携带 `source_revision`、`last_event_id` 和 `updated_at` 供审计；要求本轮刚发生事件已生效的调用方传入 `expected_event_id`，在有界等待内确认该事件（或已验证包含该事件的后续 revision）已进入当前 active generation。等待超时必须回退权威源，或返回 stale/blocked 状态；不能把旧 generation 当作满足该依赖。记录事件到 active 的可见性延迟、未完成 backlog 与最老事件年龄。若后端不能验证 generation 包含关系，就只接受精确 `last_event_id` 匹配并走权威源回退。
+
 对包含个人信息或其他受限内容的部署，再维护独立于 chunk 索引的 `memory_use_authorization` 当前态/事件账本。它记录的是系统对某来源在某主体作用域和用途下的**有效授权判定**，不把模型一句“可以记住”当成持久化权限，也不把用户偏好与组织策略/来源 ACL 混为一类：
 
 ```text
