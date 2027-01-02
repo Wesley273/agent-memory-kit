@@ -76,8 +76,8 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 ### B. 上下文检索（Contextual Retrieval）—— 修复分块失真，不是万能药
 
 - 索引时给每个块补 50–100 token 的文档级背景（所属章节、文档主题），再同时进向量索引和 BM25 索引。
-- 独立复现的 nuance：收益在难问题、小 k（k=5）时更大；无重排时 k≈10 可能持平或略负；加重排后稳定。T2-RAGBench 上最强组合反而是"混合 RRF + 重排"且**未用上下文**。
-- 结论：方向可迁移，幅度不可迁移。当"索引时多做一次 LLM 调用"的成本可接受时再上。
+- T²-RAGBench 的独立检索比较（23,088 个金融文本/表格问题）以整份约 920-token 文档为索引单位，而非分块语料：Contextual Hybrid 的 Recall@5 为 0.717，普通 Hybrid RRF 为 0.695；Hybrid RRF + cross-encoder 为 0.816。论文没有评测“上下文增强 + cross-encoder”的组合，因此不能据此判断上下文增强与重排是否互相替代，也不能外推到 chunk-level 检索。
+- 结论：上下文增强在该金融整文检索设置下带来小幅召回提升；索引时多一次 LLM 调用的成本，以及对本 kit 分块知识库的收益，仍需单独测量。
 
 ### C. 知识图谱 / GraphRAG —— 关系、多跳、时序、可追溯
 
@@ -174,7 +174,8 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 - Xiao et al., [*GraphRAG-Bench: Challenging Domain-Specific Reasoning for Evaluating Graph Retrieval-Augmented Generation*](https://arxiv.org/abs/2506.02404)：各图方法结果有差异，包含低于无检索模型的具体设置；不把个别方法结果推广到全部 GraphRAG。
 - Anthropic, [*Introducing Contextual Retrieval*](https://www.anthropic.com/news/contextual-retrieval)
 - [*Rethinking Retrieval: From Traditional RAG to Agentic and Non-Vector Reasoning Systems in the Financial Domain*](https://arxiv.org/abs/2511.18177)（SEC 文件检索；150 道问题，预印本）
-- T2-RAGBench 与 SEC 企业文档 GraphRAG 评测（其具体数字及原始来源待单独核实，不用于本章当前决策表）
+- SEC 企业文档 GraphRAG 评测（具体数字及原始来源尚未核实，不用于本章当前决策表）
+- Akarsu et al., [*From BM25 to Corrective RAG: Benchmarking Retrieval Strategies for Text-and-Table Documents*](https://arxiv.org/abs/2604.01733)：T²-RAGBench 检索实验，含 Contextual Hybrid 和 cross-encoder reranking；未评测二者组合。
 - Microsoft [GraphRAG indexing methods](https://microsoft.github.io/graphrag/index/methods/) 与 [LazyGraphRAG 评测说明](https://www.microsoft.com/en-us/research/blog/lazygraphrag-setting-a-new-standard-for-quality-and-cost/)：标准索引成本构成及 LazyGraphRAG 在作者评测下的成本结果。
 - Milvus [Vector Graph RAG 评测表与实现](https://github.com/zilliztech/vector-graph-rag)：项目报告的三基准 Recall@5 平均值和各项配置，属于作者报告，迁移到本 kit 前需本地复测。
 - Rasmussen et al., [*Zep: A Temporal Knowledge Graph Architecture for Agent Memory*](https://arxiv.org/abs/2501.13956)：Graphiti 双时间事实建模及论文所用记忆基准；厂商后续产品指标不与该论文实验混用。
