@@ -95,6 +95,25 @@ L1/L2 确定性加载，L3/L4 按需路由；Hook 负责在线触发，离线治
 - 记忆读取权限按角色隔离，越权读取要拦得住。
 - 私有化交付时，把记忆层边界、存储位置、读取审计一并说明。
 
-## 来源
+## 参考文献与产品文档
 
-本方案基于 2025–2026 年公开资料调研与实际落地迭代：Claude Code 官方 memory 文档、Agent 记忆层全景（Mem0 / Zep / Graphiti / Letta / Cognee / Sentra 等）、PARA + 原子化笔记 + 本地 Markdown 知识库实践、向量检索理论局限（ICLR 2026）、AnythingLLM v1.21.0 / LanceDB 官方文档、Memory-R1（arXiv 2508.19828）与 2026 记忆生命周期/评测研究、以及稳态治理论文（CrystalMem、Auto-Dreamer、RecMem、LightMem、Mnemon、Darwinian Memory、DeMem、Microsoft Human-Inspired 等，完整清单见 `13-memory-homeostasis/MEMORY-HOMEOSTASIS.md`）、Letta/MemGPT 2025–2026 范式与 FrontierMemory / Context-Bench V2 / *Is Trajectory Search All You Need for Agent Memory?*（见 `14-token-space-learning/TOKEN-SPACE-LEARNING.md`）。选型结论见 `06-multi-agent/shared-memory-design.md` 与 `08-tech-selection/TECH-SELECTION.md`。
+以下来源用于形成架构假设与工程设计；论文结果来自各自作者、基准与配置，**不代表本 kit 已复现其成绩**。每项设计到工程落点的对应关系见 [架构图与追溯表](00-architecture/four-layer-memory.md)。
+
+### Agent 记忆与评测
+
+- Hu, Wang, McAuley. [MemoryAgentBench: Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions](https://arxiv.org/abs/2507.05257), 2025. 多轮记忆能力维度与评测设计。
+- Yan et al. [Memory-R1: Enhancing Large Language Model Agents to Manage and Utilize Memories via Reinforcement Learning](https://arxiv.org/abs/2508.19828), arXiv v5, 2026-01. 四操作记忆管理与 outcome-driven 评测；本 kit 借鉴机制，不采用其 RL 训练流程。
+- Shen et al. [Mem2ActBench](https://aclanthology.org/2026.acl-long.370/), ACL 2026. 评测记忆对工具选择和参数 grounding 的作用。
+- He et al. [MemoryArena: Benchmarking Agent Memory in Interdependent Multi-Session Agentic Tasks](https://proceedings.mlr.press/v306/he26am.html), ICML 2026. 多会话任务、行动和环境反馈闭环评测。
+
+### 记忆治理与检索
+
+- Zhang et al. [Useful Memories Become Faulty When Continuously Updated by LLMs](https://arxiv.org/abs/2605.12978), 2026 preprint. 连续巩固风险与保留原始轨迹的实验依据。
+- Ye et al. [Auto-Dreamer: Learning Offline Memory Consolidation for Language Agents](https://arxiv.org/abs/2605.20616), 2026 preprint. 离线区域重写与来源轨迹核查。
+- Dai et al. [RecMem: Recurrence-based Memory Consolidation for Efficient and Effective Long-Running LLM Agents](https://arxiv.org/abs/2605.16045), ACL 2026 Findings. 复现触发巩固。
+- Weller et al. [On the Theoretical Limitations of Embedding-Based Retrieval](https://arxiv.org/abs/2508.21038), ICLR 2026. 单向量检索表达能力边界。
+
+### 官方产品文档
+
+- [Claude Code: How Claude remembers your project](https://code.claude.com/docs/en/memory). CLAUDE.md 与 auto memory 的职责、加载规则和容量边界。
+- [AnythingLLM API Access & Keys](https://docs.useanything.com/features/api)；[v1.21.0 更新说明](https://docs.anythingllm.com/changelog/v1.21.0). Developer API 与 scoped key 版本边界。
