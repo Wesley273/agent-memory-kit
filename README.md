@@ -81,10 +81,11 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 | [14-token-space-learning/TOKEN-SPACE-LEARNING.md](14-token-space-learning/TOKEN-SPACE-LEARNING.md) | **第五次范式升级：Letta 对照、Search vs Dreaming、四条可吸收机制与不照搬边界** | 检索触发、离线学习效率、评测升维 |
 | [14-token-space-learning/TOKEN-SPACE-POLICY.md](14-token-space-learning/TOKEN-SPACE-POLICY.md) | **可执行规范：检索线索表、动态 pin/unpin、worktree 并发试点、三方对照评测** | 主动检索、蒸馏提速、证明加工净收益 |
 | [CHANGELOG.md](CHANGELOG.md) | 按主题归并的变更记录、被取代的中间提交与已知冗余 | 版本追溯、评审与去重 |
+| [examples/minimal/README.md](examples/minimal/README.md) | 最小 P0 可运行样例与 TDD 规约测试（零依赖） | 落地验证、回归守护 |
 
 ## 落地顺序（按见效速度）
 
-> **先跑最小闭环**：P0（1–2 天）只做第 1 步 + 第 7 步的三方对照基线 + 第 8 步的容量硬上限；评测证明有净收益后再开 P1 推荐项。第 5–9 步为贯穿全程的治理项，其中跨文档原子发布（release manifest / CAS）、worktree 并发分片与 L4 时序图属于 **P2 可选**，仅在多 agent 或大规模场景、且基线跑稳后启用，避免治理税压过记忆收益。
+> **先跑最小闭环**：P0（1–2 天）只做第 1 步 + 第 7 步的三方对照基线 + 第 8 步的容量硬上限；评测证明有净收益后再开 P1 推荐项。可运行的参考实现与 21 条 TDD 守护测试见 [`examples/minimal/`](examples/minimal/README.md)。第 5–9 步为贯穿全程的治理项，其中跨文档原子发布（release manifest / CAS）、worktree 并发分片与 L4 时序图属于 **P2 可选**，仅在多 agent 或大规模场景、且基线跑稳后启用，避免治理税压过记忆收益。
 
 1. **P0（1–2 天）**：把 `01-claude-md` 两份模板改成你团队的真实约定，部署 CLAUDE.md；在 `02-auto-memory` 的触发规矩写进全局指令。
 2. **P1**：按 `03-knowledge-base` 规范重组知识库；有大量存量文档先读 `04-work-docs`。

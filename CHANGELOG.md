@@ -2,6 +2,11 @@
 
 按主题归并提交，便于审阅体系演进；完整逐条记录见 `git log`。
 
+## 2027-01-02 最小 P0 样例（TDD）
+
+- `d52a9c3` **RED**：先提交 21 条失败测试，覆盖四原语、写入/读取门控、checkpoint 续跑门禁与三方对照配对判定。
+- 随后的 **GREEN** 提交：零第三方依赖实现 `examples/minimal/memory_kit/{store,checkpoint,eval}.py`、`run_demo.py` 与样例 README，21 条测试全绿；测试过程中还捕获并修复了 `Verdict.reasons` 误返字符串的缺陷。
+
 ## 2027-01-02 文档收口（本轮维护）
 
 - 新增本 `CHANGELOG.md`：把当天 88 条 `docs:` 提交按 8 个主题归并，标注被取代的中间提交，降低逐条审阅成本。
@@ -66,4 +71,4 @@
 
 - **文献双写**：README 的 59 个外链中有 45 个与 `00-architecture/four-layer-memory.md` 追溯表重合，两边各自维护摘要与验证边界，是漂移风险最高的一处。当前已明确追溯表为单一登记入口；若后续要进一步压缩体积，可把 README 参考文献缩为按主题分组的索引（预计可省约 12 KB）。
 - **评测口径多处复述**：三方对照与决策规则同时出现在 `MEMORY-LIFECYCLE.md`、`TOKEN-SPACE-POLICY.md`、`EVALUATION-REPORT-TEMPLATE.md` 与 `ROLLOUT-PLAN.md`，口径目前一致；后续修订应只改 `MEMORY-LIFECYCLE.md` §6.1 主规范，其余处仅保留操作表或字段引用。
-- **可执行件缺位**：本批次全是 `docs:`，CAS release pointer、授权账本、三方评测 harness 仍是接口草案；P0 之外的高级能力建议在真实试点跑通后再文档化细化。
+- **可执行件仍限于 P0 最小切片**：`examples/minimal/` 已用 TDD 落地四原语、写入/读取门控、checkpoint 门禁与配对评测判定；CAS release pointer、授权账本持久化、AnythingLLM 索引同步与真实评测 harness 仍是接口草案，建议在试点跑通后再实现。
