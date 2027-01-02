@@ -101,7 +101,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 
 ### Agent 记忆与评测
 
-- Hu, Wang, McAuley. [MemoryAgentBench: Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions](https://arxiv.org/abs/2507.05257), 2025. 多轮记忆能力维度与评测设计。
+- Hu, Wang, McAuley. [Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions](https://arxiv.org/abs/2507.05257)（提出 MemoryAgentBench；arXiv v4，2026-06）。多轮记忆能力维度与评测设计。
 - Yan et al. [Memory-R1: Enhancing Large Language Model Agents to Manage and Utilize Memories via Reinforcement Learning](https://arxiv.org/abs/2508.19828), arXiv v5, 2026-01. 四操作记忆管理与 outcome-driven 评测；本 kit 借鉴机制，不采用其 RL 训练流程。
 - Shen et al. [Mem2ActBench](https://aclanthology.org/2026.acl-long.370/), ACL 2026. 评测记忆对工具选择和参数 grounding 的作用。
 - He et al. [MemoryArena: Benchmarking Agent Memory in Interdependent Multi-Session Agentic Tasks](https://proceedings.mlr.press/v306/he26am.html), ICML 2026. 多会话任务、行动和环境反馈闭环评测。
