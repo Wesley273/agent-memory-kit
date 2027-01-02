@@ -53,13 +53,13 @@ raw_log（带时间戳原始记录，不入索引）
    ▼
 FULL ──降级──▶ COMPRESSED ──降级──▶ SKELETAL ──降级──▶ TRACE ──▶ 归档
  ▲                                                        │
- └────────────── 验证性再结晶（过 premises 校验） ◀─────────┘
+ └── 验证性再结晶（权限/期限/处置状态 + premises 校验） ◀─┘
 ```
 
 | 字段 | 含义 | 取值 |
 |---|---|---|
 | `fidelity` | 当前保真度 | `full` / `compressed` / `skeletal` / `trace` |
-| `recurrence` | 同类语义簇复现次数 | 整数，≥2 才允许从 raw_log 升级 |
+| `recurrence` | 同类语义簇复现次数 | 仅统计当前有权限且未过保留期的记录；整数 ≥2 才允许从 raw_log 升级 |
 | `last_accessed` | 最近被检索并判定有用的日期 | YYYY-MM-DD |
 | `survival_score` | 上次计算的生存价值 | 浮点 |
 | `archive_ref` | 冷链原始记录 / 归档路径指针 | 相对路径或 doc_id |
@@ -68,7 +68,7 @@ FULL ──降级──▶ COMPRESSED ──降级──▶ SKELETAL ──降�
 1. 按 `survival_score` 升序降级，直到活跃层 ≤80% 预算。
 2. **受保护条目不降级**：带 `decision_critical: true`、被 ≥3 篇笔记 `[[...]]` 引用、或处于冷启动保护期（入库 ≤14 天）。
 3. 降级即从 AnythingLLM 活跃 workspace 移除；COMPRESSED 可留在低优先级 workspace，SKELETAL/TRACE 只留元数据索引。
-4. **再结晶**：SKELETAL/TRACE 被连续命中 ≥2 次，或预算恢复时，从 `archive_ref` 重建；必须通过 `premises` 与来源一致性校验，且跑一次评测回归抽样。
+4. **再结晶**：SKELETAL/TRACE 被连续命中 ≥2 次，或预算恢复时，先核对 `archive_ref` 来源的权限、处置状态与 `retention_until`；到期、已删除/处置中或期限未厘清的来源禁止读取/重建。新条目继承全部来源中最早的 `retention_until`，不得通过再结晶延长；经独立批准的新用途例外须另留依据和期限。合格来源才可重建，并通过 `premises` / 来源一致性校验及回归抽样。
 
 ---
 
@@ -113,7 +113,7 @@ survival_score = U × D × R × B × C
 **在线 Hook 只做三件事，不做定稿**：
 
 1. 把最小必要的脱敏后片段追加到 `raw-log/YYYY-MM.md`（含会话 ID、轨迹指针、`retention_until`），**不调用 LLM 抽取、不进向量库**；无法安全脱敏的内容拒绝写入普通冷链，按隔离暂存策略处理。
-2. 计算复现信号：规范键 + 轻量 embedding 查最近 30 天 raw_log，统计同类语义簇出现次数。
+2. 计算复现信号：规范键 + 轻量 embedding 只查有权限且未到期的 raw_log，统计 `min(30 天, 该数据类别保留期限)` 窗口内的同类语义簇次数；到期或处置中的记录不得用于计数/蒸馏。
 3. 仅命中下列任一条件，才写入「待沉淀队列」供 `memory-distill` 定稿：
 
 | 准入条件 | 判定 | 来源 |
@@ -123,7 +123,7 @@ survival_score = U × D × R × B × C
 | 高业务价值 | 重大决策、线上事故、卡住后解法、部署变更 | 原有规矩 |
 | 前提变化 | 已有结论的 `premises` 失效 | StaleWorld 防护 |
 
-其余一律 `NOOP`，只留 raw_log。这条门控能把「每轮强制抽取」的 token 与噪声同时压下来。
+其余一律 `NOOP`；若策略允许，仅在保留期内留 raw_log，不产生长期记忆。这条门控能把「每轮强制抽取」的 token 与噪声同时压下来。
 
 ---
 
@@ -207,6 +207,6 @@ CREATE TABLE doc_chunk_registry (
 ## 八、最小启动清单（第一周只做这四件）
 
 - [ ] 给 L2 `MEMORY.md`、L3 活跃笔记数、AnythingLLM 活跃 chunk 数设硬上限
-- [ ] SessionEnd 改为「raw_log 追加 + 复现计数」，关掉每轮强制抽取
+- [ ] SessionEnd 在数据策略允许时追加带期限的最小 raw_log + 复现计数；复现只统计授权且未到期记录，关掉每轮强制抽取
 - [ ] 建 `doc_chunk_registry`，把「插新不删旧」改成 diff 同步 + 软删除
 - [ ] 在 `memory-distill` 报告里加上净增长率、活跃占用率、索引对账差异三项

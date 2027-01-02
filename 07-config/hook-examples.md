@@ -155,7 +155,7 @@ CLAUDE.md 和自动记忆是上下文，**不是强制配置**。要无条件执
 SessionEnd hook（在线，≤几秒）
   → 最小化与脱敏检查（scanner 只是 best-effort；敏感内容不进普通 raw-log）
   → 策略允许时追加带时间戳和 retention_until 的记录到 raw-log/YYYY-MM.md（不进向量库、不调 LLM 抽取）
-  → 复现计数（规范键 + 轻量 embedding 查近 30 天 raw_log）
+  → 复现计数（规范键 + 轻量 embedding；仅查授权且未到期记录，窗口不超过 30 天或该类保留期限）
   → 仅命中写入门控（复现≥2 / 用户确认 / 重大决策 / 前提变化）才入待沉淀队列
   → 活跃层占用 ≥100% 时冻结候选准入；raw_log 也必须符合保留策略
 

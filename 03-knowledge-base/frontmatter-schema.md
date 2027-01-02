@@ -42,7 +42,7 @@ status: current
 | `premises` | 否 | 字符串数组 | 记录结论依赖的可检查条件（如 API/schema 版本、环境假设或适用范围）；条件变化时触发复核，不能代替 `source_refs` |
 | `evidence_type` | 否 | `primary_source` / `secondary_source` / `observation` / `inference` | 区分一手材料、二手解读、直接观察与推断，避免把推断写成已证事实 |
 | `verified_at` | 否 | YYYY-MM-DD | 最近一次核对来源内容的日期；来源会变动时用于安排复核，不代表来源永远有效 |
-| `retention_until` | 按组织保留策略 | ISO 8601 日期/时间或由外部 registry 管理 | 该记录及可追溯派生项的删除期限；与事实有效期 `valid_until` 不同。具体值来自已批准的数据类别策略，不能用“缺字段”表示永久保留 |
+| `retention_until` | 按组织保留策略 | ISO 8601 日期/时间或由外部 registry 管理 | 该记录及可追溯派生项的删除期限；与事实有效期 `valid_until` 不同。具体值来自已批准的数据类别策略，不能用“缺字段”表示永久保留；再结晶默认继承所有来源中最早的期限 |
 | `confidence` | 是 | `high` / `medium` / `low` | 生成时优先引用高可信内容 |
 | `scope` | 否 | PARA 目录名 | 作用域标注 |
 | `status` | 否 | `current` / `outdated` / `revising` | 淘汰标记 |
