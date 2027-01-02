@@ -50,7 +50,7 @@ status: current
 | `retention_until` | 按组织保留策略 | ISO 8601 日期/时间或由外部 registry 管理 | 该记录及可追溯派生项的删除期限；与事实有效期 `valid_until` 不同。具体值来自已批准的数据类别策略，不能用“缺字段”表示永久保留；再结晶默认继承所有来源中最早的期限 |
 | `confidence` | 是 | `high` / `medium` / `low` | 生成时优先引用高可信内容 |
 | `scope` | 否 | PARA 目录名 | 作用域标注 |
-| `status` | 否 | `current` / `outdated` / `revising` | 淘汰标记 |
+| `status` | 否 | `current` / `outdated` / `revising` | 笔记生命周期提示；不是检索授权或撤销控制 |
 | `fidelity` | 否 | `full` / `compressed` / `skeletal` / `trace` | 保真度阶梯，决定是否在活跃层/向量库（见 `13-memory-homeostasis`） |
 | `recurrence` | 否 | 整数 | 同类语义簇复现次数，写入门控依据（≥2 才升级为笔记） |
 | `last_accessed` | 否 | YYYY-MM-DD | 生存价值的时间衰减输入 |
@@ -68,14 +68,14 @@ status: current
 
 `provenance` 是可选的来源信任提示，不是访问控制或真实性证明。高影响主张（身份、权限、用户偏好、操作授权）若来自不可信内容，应先找可信来源交叉验证或请用户确认；工具权限仍须由运行环境强制执行。记忆安全评测与撤销流程见 `12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md`。
 
-`valid_from` / `valid_until` 表示事实的业务有效时间，不等于笔记编辑时间。字段缺失表示来源未给出该边界，**不能据此断言事实永久有效**；易变事实应以 `verified_at`、`status` 和权威来源复核当前值。
+`valid_from` / `valid_until` 表示事实的业务有效时间，不等于笔记编辑时间。字段缺失表示来源未给出该边界，**不能据此断言事实永久有效**；易变事实应以 `verified_at`、`status` 和权威来源复核当前值。`status` 是文件级提示，不能独自阻止向量索引或缓存返回内容；有共享/分代索引时，读取路径必须向权威 registry 校验当前 `state`、generation、来源版本与权限。registry 不可达或状态不明时，对受限/已撤销来源 fail closed；不能让模型仅凭正文中的新旧冲突自行裁定访问资格。
 
 agent 生成答案时应优先引用 high；引用 medium/low 时明确标注不确定性。
 
 ## 状态与淘汰
 
 - 结论变了：**更新原文 + updated 日期 + 必要时降级 confidence**，不要新建"修正版"笔记
-- 确实过时：标 `status: outdated`，保留历史但检索时排除
+- 确实过时：标 `status: outdated`，保留历史；同步更新 registry 并验证读取路径实际排除，frontmatter 标记本身不保证检索时排除
 - 达到 `retention_until`：触发物理处置流程，沿来源关系清理派生笔记/索引/缓存；不能仅标 `outdated` 后继续留在冷链
 - 这是"写操作支持单条覆盖"原则在文件层的落地
 - **容量超限**：优先可逆降级 `fidelity`（full → compressed → skeletal → trace）并移出 AnythingLLM 活跃 workspace；在批准的保留期限内，原始记录可留冷链供再结晶。容量降级和到期删除是不同操作，详见 `13-memory-homeostasis/HOMEOSTASIS-POLICY.md`
