@@ -141,7 +141,6 @@ CREATE TABLE doc_chunk_registry (
   source_revision TEXT NOT NULL,
   source_event_id TEXT NOT NULL,
   acl_version TEXT,
-  authorization_scope_id TEXT, -- 受限记忆必填；非个人/非受限对象走独立策略路径
   status TEXT NOT NULL DEFAULT 'staged',  -- staged | active | superseded | blocked | deleted
   fidelity TEXT NOT NULL DEFAULT 'full',
   retention_until TIMESTAMPTZ NOT NULL,
@@ -165,11 +164,11 @@ event_id, state, decided_at
 - `subject_scope_ref` 使用部署方的 opaque ID，不存邮箱、姓名或其他直接身份信息；`basis` 标明判定依据类别（如明确用户指令、组织策略或来源 ACL），不复制敏感原文。
 - `decision` 至少为 `allow` / `deny` / `ask`；current 指针行的 `state` 区分 `current` / `revoked`，历史事件未被 current pointer 指向即为 superseded。`allow` 必须有适用主体、用途和有效区间；不能将缺失期限解释为永久授权。若组织确实允许无固定到期时间，须由显式策略表示并设复核事件，不能靠 NULL 推断。
 - 只有当前 policy version 下的 `allow` 才能放行；`deny`、`ask`、撤销、过期、版本不匹配或查询失败均阻止写入/读取。数据类别保留期限、事实有效期和授权有效期是三条独立约束，最终可用期限取各自允许范围的交集。
-- 新记忆及其派生项要能追溯到 authorization scope 和来源；请求检索时重新校验当前授权，授权变化立即阻断检索、再结晶、缓存和在途答案，并触发对应副本处置。授权账本不能替代 ACL、保留策略或组织批准的实际政策。
+- 新记忆及其派生项要能追溯到来源对象和授权判定；授权按 `(source_object_id, subject_scope_ref, purpose_id)` 匹配，不把单个 authorization scope 固定写在 chunk 行上。派生项的有效允许范围不得宽于任何父来源；多来源父项应逐个复核并继承交集，无法表达/验证交集时不得合并或晋升。请求检索时重新校验当前授权，授权变化立即阻断检索、再结晶、缓存和在途答案，并触发对应副本处置。授权账本不能替代 ACL、保留策略或组织批准的实际政策。
 
 该账本是可实现的接口契约，不代表本仓库已提供授权服务或任何特定法规合规结论。纯公开、非个人、非受限项目资料可沿用现有来源/ACL 与保留流程，不必建立个人授权记录。
 
-下面是与本文 PostgreSQL 风格 registry 相符的**增量 schema 草案**，不是已运行 migration。事件表保留判定历史，current 表只指向当前判定；chunk 上记录继承来的 scope ID。部署时须把源对象/derived lineage 外键接到实际 registry，并制定授权元数据自身的保留期限：
+下面是与本文 PostgreSQL 风格 registry 相符的**增量 schema 草案**，不是已运行 migration。事件表保留判定历史，current 表按来源对象、主体作用域和用途保存当前指针；检索时据来源 ID 匹配，不把一条授权写死在 chunk 上。部署时须把源对象/derived lineage 外键接到实际 registry，并制定授权元数据自身的保留期限：
 
 ```sql
 CREATE TABLE memory_authorization_event (
@@ -218,7 +217,7 @@ JOIN doc_sync_state AS d
   ON d.doc_id = c.doc_id
  AND d.active_generation = c.generation_id
 JOIN memory_authorization_current AS a
-  ON a.authorization_scope_id = c.authorization_scope_id
+  ON a.source_object_id = c.doc_id
 JOIN memory_authorization_event AS e
   ON e.event_id = a.current_event_id
 WHERE c.chunk_id = ANY (:candidate_chunk_ids)
@@ -233,7 +232,7 @@ WHERE c.chunk_id = ANY (:candidate_chunk_ids)
   AND (e.valid_until > :now OR (e.valid_until IS NULL AND e.review_at > :now));
 ```
 
-这只是授权/版本过滤示例：`candidate_chunk_ids`、主体、用途、策略版本和时间都必须使用参数绑定；实际 ACL/tenant membership 仍需在同一次 gate 中单独校验。返回证据前再次确认授权 event/policy version 未变化；若不能与授权写入形成同一事务，需按在途请求规则重检，变更即丢弃旧证据并重新检索或拒答。
+这只是单来源 chunk 的授权/版本过滤示例：`candidate_chunk_ids`、主体、用途、策略版本和时间都必须使用参数绑定；实际 ACL/tenant membership 仍需在同一次 gate 中单独校验。若一条派生 chunk 依赖多个受限父来源，检索 gate 必须验证当前主体/用途对**每个必需父来源**均有有效 allow（求授权交集），不能因任一来源允许就放行；复杂 lineage 的递归实现取决于部署 schema，未实现前禁止跨授权范围合并。返回证据前再次确认授权 event/policy version 未变化；若不能与授权写入形成同一事务，需按在途请求规则重检，变更即丢弃旧证据并重新检索或拒答。
 
 - `doc_id`：源文件路径 / 原子笔记规范键（**不要用自增 ID**）
 - `generation_id`：一次完整解析/切块版本的稳定标识；同一版本重跑复用，不产生重复 chunk
