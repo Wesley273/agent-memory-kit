@@ -82,6 +82,8 @@ git tag "pre-distill-$(date +%Y%m%d-%H%M)"
 - 纯流水、临时调试信息
 - 与现有条目重复且无新增信息
 
+**来源追溯**：候选里已有的 `source_refs`、`evidence_type`、`verified_at` 在 ADD / UPDATE / 区域重写时必须保留或显式更新（字段规范见 `03-knowledge-base/frontmatter-schema.md`）。合并多个来源时保留全部仍支持结论的引用；若来源只支持部分结论，拆开事实或明确标为 `inference`。禁止为补齐字段而猜造链接、定位或核验日期；旧条目缺字段时标记待核验，不伪造完整性。
+
 ### 步骤 3：有界区域重写（替代无边界的全量去重）
 
 日常队列用四原语做局部增量；周期性收敛用 **Auto-Dreamer 式区域重写**，避免逐条增量让早期错误锚定后续重写：
@@ -100,7 +102,7 @@ git tag "pre-distill-$(date +%Y%m%d-%H%M)"
 ### 步骤 4：结构与元数据整理
 
 - 归位 PARA 目录（Projects / Areas / Resources / Archive + Inbox）
-- 补齐 frontmatter：`title / created / updated / tags / source / confidence / status / valid_until / premises`
+- 补齐 frontmatter：`title / created / updated / tags / source / confidence / status / valid_until / premises`；有可定位依据时保留或补 `source_refs / evidence_type / verified_at`，未知项不编造
 - 一文件一事，100–300 字；过长则拆分，过短则合并
 - 补双向链接 `[[...]]`，孤立笔记补索引或归档
 - 标记过期与逻辑遗忘：不物理删除，保留可追溯性
