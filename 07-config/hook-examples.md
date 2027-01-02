@@ -166,7 +166,7 @@ memory-distill skill（离线，定期/队列积压触发）
   → 跑分层评测集 + 三方对照（无记忆/纯轨迹搜索/蒸馏记忆），输出净收益、蒸馏增量与稳态指标报告
 ```
 
-> 用「触发指令」而非「脚本直接写死」：沉淀需要语义判断，hook 只保证**原始证据一定留下、门控一定执行**。全局一致性、容量降级与评测交给离线 `memory-distill` skill（见 `12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md` 与 `13-memory-homeostasis/HOMEOSTASIS-POLICY.md`）。**不要每轮强制抽取定稿**——RecMem/LightMem/Mnemon 与 2605.12978 均证明这会同时推高成本与记忆损坏率。
+> 用「触发指令」而非「脚本直接写死」：沉淀需要语义判断，hook 只保证**原始证据一定留下、门控一定执行**。全局一致性、容量降级与评测交给离线 `memory-distill` skill（见 `12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md` 与 `13-memory-homeostasis/HOMEOSTASIS-POLICY.md`）。**不要把会话结束等同于必须定稿抽取**：RecMem 评估了复现触发对构建成本的影响，LightMem 将部分巩固移到离线阶段，Mnemon 保留带时间戳原始记录并延后整理；另有受控实验报告连续巩固可能损害任务表现。这些结果支持分离留证与巩固，并在本地验证触发策略，不证明所有在线抽取都会损坏记忆。
 
 ### Hook 失败处理约定
 

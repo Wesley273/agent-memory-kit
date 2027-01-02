@@ -34,10 +34,11 @@ flowchart LR
 
 | 研究/证据 | 可迁移的发现 | 本架构里的设计选择 | 工程落点 | 验证方式与边界 |
 |---|---|---|---|---|
-| [MemoryAgentBench](https://arxiv.org/abs/2507.05257)（2025 预印本） | 记忆需覆盖检索、增量学习、长程理解、选择性遗忘 | 生命周期分阶段治理，不以召回率作为唯一目标 | `12-lifecycle-and-evaluation/` 分层用例与维护操作 | 团队回归按自身任务构造；基准维度不等于生产效果证明 |
+| Hu et al., [*Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions*](https://arxiv.org/abs/2507.05257)（MemoryAgentBench；arXiv v4，2026-06） | 记忆需覆盖检索、增量学习、长程理解、选择性遗忘 | 生命周期分阶段治理，不以召回率作为唯一目标 | `12-lifecycle-and-evaluation/` 分层用例与维护操作 | 团队回归按自身任务构造；基准维度不等于生产效果证明 |
 | [Useful Memories Become Faulty When Continuously Updated by LLMs](https://arxiv.org/abs/2605.12978)（2026 预印本） | 连续巩固可能损害有用记忆；原始轨迹保留在对照实验中有价值 | 在线留证、门控巩固，避免每次会话强制重写 | `07-config/` raw log、`12-lifecycle-and-evaluation/` 离线蒸馏 | 论文实验不能推出所有巩固都失败；用本地 A/B/C 评测确认净效用 |
 | [Auto-Dreamer](https://arxiv.org/abs/2605.20616)（2026 预印本） | 慢速离线巩固可在有界工作区重写，并回查来源轨迹 | 主题/任务族分区重写、旧区域 supersede、先留冷链快照 | `13-memory-homeostasis/` 有界重写、git 版本化 | 论文包含训练与特定环境；这里借鉴流程结构，不假设复现其性能数字 |
 | [RecMem](https://arxiv.org/abs/2605.16045)（ACL 2026 Findings） | 相似交互持续复现后再调用 LLM 巩固，可降低构建成本 | 复现门控；不把一次会话结束等同于必须抽取 | `13-memory-homeostasis/HOMEOSTASIS-POLICY.md` raw log 复现计数 | 论文收益依赖其基准/系统；本 kit 的 ≥2 阈值是可调起点，不是论文结论 |
+| [LightMem](https://arxiv.org/abs/2510.18866)（ICLR 2026）与 [Mnemon](https://arxiv.org/abs/2609.36059)（2026 预印本） | 将快速在线处理与部分离线整理分开；Mnemon 还保留带时间戳的原始记录 | Hook 负责低延迟留证与门控，离线 skill 负责巩固与评测 | `07-config/hook-examples.md`、`11-hook-driven-memory/`、`13-memory-homeostasis/` | 架构机制各异；只借鉴在线/离线分工，不推断所有在线抽取都会损坏记忆或产生同等成本 |
 | [CrystalMem](https://arxiv.org/abs/2608.00303)（2026 预印本）与 [DeMem](https://arxiv.org/abs/2605.10870)（2026 预印本） | 记忆容量受限时关注可恢复性与压缩后决策损失 | 保留 archive_ref，降级/再结晶可回滚；按决策影响而非文本长度评估 | `13-memory-homeostasis/` 保真度阶梯、冷链和误降率 | 项目评分公式及参数为启发式，尚未被这些论文验证 |
 | [Mem2ActBench](https://aclanthology.org/2026.acl-long.370/)（ACL 2026） | 记忆评测还要看它是否被用于工具选择和参数 grounding | 增加行动落地组，测工具名、参数与约束遵循 | `12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md` | 先用模拟工具/人工标注；未与完整 benchmark 对齐时不宣称等价 |
 | Akarsu et al., [*From BM25 to Corrective RAG*](https://arxiv.org/abs/2604.01733)；[T²-RAGBench](https://aclanthology.org/2026.eacl-long.8/) | 对整文金融文本/表格检索，context enrichment 提升 hybrid R@5 2.2pp；cross-encoder 结果更高，但论文未测二者组合 | 上下文增强作为可选索引优化，效果不能外推至 chunked kit 知识库 | `10-retrieval-paradigm/` 阶段 1 与 T²-RAGBench 证据说明 | 该实验以整份文档为单元；本地需按相同 query 集对照 baseline、enrichment、reranker 与组合，并记录索引成本 |

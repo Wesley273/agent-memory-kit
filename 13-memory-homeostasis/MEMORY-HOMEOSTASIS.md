@@ -49,7 +49,7 @@
 
 ### 机制 1：写入门控 + 延迟巩固（治「源头涨得太快」）
 
-旧范式里 SessionEnd hook 每次都产出候选，`memory-distill` 再把候选定稿成笔记——**这等于每次会话都强制 LLM 抽取一次，正是 RecMem / LightMem / Mnemon 指出的高成本与噪声源头**。
+旧范式里 SessionEnd hook 每次都产出候选，`memory-distill` 再把候选定稿成笔记——**这会把一次会话结束直接绑定到一次 LLM 抽取**。RecMem 的复现触发、LightMem 的离线更新和 Mnemon 的原始记录优先架构都提供了可比较的调度思路；不同论文的成本、效果口径并不相同，因此本 kit 把它们作为解耦依据，并要求用本地评测确定门控阈值。
 
 新规则：
 

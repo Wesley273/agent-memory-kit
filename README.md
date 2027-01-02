@@ -108,9 +108,11 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 
 ### 记忆治理与检索
 
-- Zhang et al. [Useful Memories Become Faulty When Continuously Updated by LLMs](https://arxiv.org/abs/2605.12978), 2026 preprint. 连续巩固风险与保留原始轨迹的实验依据。
+- Zhang et al. [Useful Memories Become Faulty When Continuously Updated by LLMs](https://arxiv.org/abs/2605.12978), arXiv v2 (2026-08). 受控设置中的连续巩固退化结果；支持保留原始轨迹并门控巩固，不直接外推为所有系统都会退化。
 - Ye et al. [Auto-Dreamer: Learning Offline Memory Consolidation for Language Agents](https://arxiv.org/abs/2605.20616), 2026 preprint. 离线区域重写与来源轨迹核查。
 - Dai et al. [RecMem: Recurrence-based Memory Consolidation for Efficient and Effective Long-Running LLM Agents](https://arxiv.org/abs/2605.16045), ACL 2026 Findings. 复现触发巩固。
+- Fang et al. [LightMem: Lightweight and Efficient Memory-Augmented Generation](https://arxiv.org/abs/2510.18866), ICLR 2026 (arXiv v4, 2026-02). 感官过滤、主题短时记忆和睡眠期更新；效率数字依论文模型与数据设置。
+- Wang. [Mnemon: Raw Records, Fast Judgments, Slow Thoughts](https://arxiv.org/abs/2609.36059), 2026 preprint. 带时间戳原始记录、快速筛选与后台整理的分工。
 - Wu and Huang. [CrystalMem: Elastic Memory for Self-Evolving LLM Agents via Knowledge Crystallization](https://arxiv.org/abs/2608.00303), 2026 preprint. 可逆降级与验证性再结晶；本 kit 的状态名和策略参数是工程适配。
 - Zou et al. [Remember the Decision, Not the Description: A Rate-Distortion Framework for Agent Memory](https://arxiv.org/abs/2605.10870), 2026 preprint (v2, 2026-12). 以决策损失而非描述相似度看记忆压缩。
 - Weller et al. [On the Theoretical Limitations of Embedding-Based Retrieval](https://arxiv.org/abs/2508.21038), ICLR 2026. 单向量检索表达能力边界。
