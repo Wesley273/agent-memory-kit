@@ -82,9 +82,9 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 ### C. 知识图谱 / GraphRAG —— 关系、多跳、时序、可追溯
 
 - 有效性：Milvus Vector Graph RAG 项目报告的三基准平均 Recall@5 为 Naive RAG 73.4%、Vector Graph RAG 87.8%，相差 **+14.4 个百分点**；MuSiQue 单项为 55.6%→73.0%（+17.4 点）。这是项目作者在公开 QA 基准上的报告，基线与配置见其评测表，不代表企业语料收益。此前流传的“+19.6pp / MuSiQue +31.4pp”与该表不符，且本章未找到“企业实体解析 15/15 对 6/15”的可追溯一手出处，因此移除这两项数字。
-- Agent 记忆场景：Zep/Graphiti 用带 `valid_at` / `invalid_at` 的时序知识图谱，时序矛盾召回 94.2% vs 纯向量 86.1%，多跳关系召回 88.5% vs 42.3%（厂商口径，方向性参考）。
-- **代价与失败模式**：索引成本高（图抽取约占 GraphRAG 索引成本 75%，整体可能比传统 RAG 高 10–50 倍）；实体抽取准确率 60–85% 依赖领域调优；简单事实上可能退化（多源自报约 -13%）；让模型自由生成 Cypher 会因查询失败直接导致错检。
-- 正确用法：**向量命中实体 → 扩展子图**，或用预验证查询模板，而不是让 agent 裸写图查询。LazyGraphRAG 可把索引成本降到接近向量 RAG 量级。
+- Agent 记忆场景：Zep 的论文描述 Graphiti 以 `valid_at` / `invalid_at` 表示事实在现实时间中的有效区间，并区分系统记录时间；这是时序记忆的一种工程设计参考，不代表它在所有记忆基准上都胜过向量方案。
+- **代价与失败模式**：微软 GraphRAG 文档估计，图抽取约占其标准索引流程成本的 75%；这是该流程内部的占比，不等于相对传统 RAG 的总成本倍数。抽取、实体解析、社区摘要和增量更新的费用会随语料、模型及配置变化，应在小样本上实测。GraphRAG-Bench 中 DALK 和 G-Retriever 在论文设置下的平均生成准确率低于无检索 GPT-4o-mini 基线，说明结构化上下文也可能引入噪声；不能据此断言所有图方法在简单事实题上都会退化。自由生成图查询还可能产生语法或语义错误，应优先使用类型约束、模板和结果校验。
+- 正确用法：**候选检索命中实体 → 扩展关系/子图**，或使用经过验证的查询模板，再用原文证据校验答案。微软报告 LazyGraphRAG 在其评测配置下将索引成本降至与向量 RAG 相同、约为 full GraphRAG 的 0.1%；这是特定方法和评测范围的作者报告，不可当作任意图方案的成本保证。
 
 ### D. Agentic Search / Agentic RAG —— 解决问题，但代价高、收益有条件的
 
@@ -106,7 +106,7 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 
 | 查询类型 | 首选机制 | 是否值得上图/Agent | 依据 |
 |---|---|---|---|
-| 单跳语义查找、FAQ、同义改写 | 混合检索（BM25+稠密+RRF）+ cross-encoder 重排 | 否 | 简单题上向量已接近上限，GraphRAG 可能退化 |
+| 单跳语义查找、FAQ、同义改写 | 混合检索（BM25+稠密+RRF）+ cross-encoder 重排 | 通常否 | 先用轻量基线；图增强的收益需按本地任务证明，额外结构可能引入噪声 |
 | 型号/编号/条款/代码/函数名 | BM25/全文/哈希精确匹配，或元数据硬过滤 | 否 | LIMIT 上 BM25 近满分；相似度在这类查询上有害 |
 | 长文档、指代多、块脱离语境 | 上下文检索 + small-to-big | 可选 | Anthropic 5.7→3.7→2.9；+0.2 秒 |
 | 2–4 跳关系、实体消歧、依赖链 | 先检查多跳证据是否进入候选池，再对比图检索、迭代检索与桥感知重排 | 视证据覆盖与成本决定 | 图检索在特定基准有收益；GBR 论文也展示了无需图的固定候选池重排方案，需按本地语料实测 |
@@ -153,7 +153,7 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 - ❌ **top-k 调大就能召回更多有效信息** → 噪声同步上升，"中间遗失"反而拉低生成准确率。正确做法是大召回 + 精排。
 - ❌ **重排是万能的** → 只能重排候选池内的；多跳桥接段常被错杀。
 - ❌ **Agentic 一定比静态检索准** → 简单/小语料上可能无差异甚至更差，成本高 3 倍。
-- ❌ **GraphRAG 一定比向量好** → 索引成本 10–50 倍，简单题可能退化，实体解析是主要失败点。
+- ❌ **GraphRAG 一定比向量好** → 标准图抽取与社区摘要会增加建索引和维护工作；特定基准中的部分图方法还低于无检索基线。比较时应报告本地质量、延迟、索引/更新成本，不套用无来源的统一成本倍数。
 - ❌ **小语料也上 RAG** → <200k token 时整库入 prompt 更快更准。
 - ❌ **换 embedding 不重建索引** → 不同模型向量空间不通用，必须全量重建。
 - ⚠️ **数字要当方向看**：本文引用的多为 2025–2026 论文与厂商自报数据，口径不一（Anthropic 的 5.7%→1.9% 是失败率相对下降，不是召回提升；Mem0/Zep 在 LongMemEval 上不同来源从 49% 到 94% 不等）。**选型前必须用自己的 query 分布重跑。**
@@ -171,9 +171,11 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 - Weller et al., [*On the Theoretical Limitations of Embedding-Based Retrieval*](https://arxiv.org/abs/2508.21038), ICLR 2026（LIMIT 数据集）
 - Sahoo et al., [*Negation is Not Semantic: Diagnosing Dense Retrieval Failure Modes for Trade-offs in Contradiction-Aware Biomedical QA*](https://arxiv.org/abs/2603.17580)：MRR 数字来自 SciFact proxy；论文另报告 TREC 2025 BioGen track 结果。领域与任务限制见正文说明。
 - [*MultiHop-RAG*](https://arxiv.org/abs/2401.15391)；Yoon et al., [*Reranking Misses the Bridge: Diagnosing Multi-Hop RAG Failures with Grounded-Bridge Reranking*](https://arxiv.org/abs/2612.06892)：桥接诊断与 oracle 干预的基准、候选池和子集口径见正文对应段落。
+- Xiao et al., [*GraphRAG-Bench: Challenging Domain-Specific Reasoning for Evaluating Graph Retrieval-Augmented Generation*](https://arxiv.org/abs/2506.02404)：各图方法结果有差异，包含低于无检索模型的具体设置；不把个别方法结果推广到全部 GraphRAG。
 - Anthropic, [*Introducing Contextual Retrieval*](https://www.anthropic.com/news/contextual-retrieval)
 - [*Rethinking Retrieval: From Traditional RAG to Agentic and Non-Vector Reasoning Systems in the Financial Domain*](https://arxiv.org/abs/2511.18177)（SEC 文件检索；150 道问题，预印本）
 - T2-RAGBench 与 SEC 企业文档 GraphRAG 评测（其具体数字及原始来源待单独核实，不用于本章当前决策表）
-- Microsoft GraphRAG / LazyGraphRAG；Milvus [Vector Graph RAG 评测表与实现](https://github.com/zilliztech/vector-graph-rag)：项目报告的三基准 Recall@5 平均值和各项配置，属于作者报告，迁移到本 kit 前需本地复测。
-- Zep / Graphiti 时序知识图谱评测
+- Microsoft [GraphRAG indexing methods](https://microsoft.github.io/graphrag/index/methods/) 与 [LazyGraphRAG 评测说明](https://www.microsoft.com/en-us/research/blog/lazygraphrag-setting-a-new-standard-for-quality-and-cost/)：标准索引成本构成及 LazyGraphRAG 在作者评测下的成本结果。
+- Milvus [Vector Graph RAG 评测表与实现](https://github.com/zilliztech/vector-graph-rag)：项目报告的三基准 Recall@5 平均值和各项配置，属于作者报告，迁移到本 kit 前需本地复测。
+- Rasmussen et al., [*Zep: A Temporal Knowledge Graph Architecture for Agent Memory*](https://arxiv.org/abs/2501.13956)：Graphiti 双时间事实建模及论文所用记忆基准；厂商后续产品指标不与该论文实验混用。
 - AWS, *Keyword Search Is All You Need*, AAAI 2026；*Is Agentic RAG worth it?*, ACL 2026
