@@ -28,11 +28,11 @@
 
 | 论文 | 核心机制 | 与无限增长直接相关的证据 | 证据强度 |
 |---|---|---|---|
-| **CrystalMem**（arXiv:2608.00303） | 提出「记忆滞后」：预算先收紧再恢复后，能力回不去，因为删除/单向压缩毁掉了重建材料。用 **FULL / COMPRESSED / SKELETAL / TRACE 四级可逆保真度阶梯** + 验证性再结晶 | 50% 字节预算下达到满预算最强基线；残余赤字 0.5pp（基线 5.2–17.9pp）；等预算平均 +4.6pp | 预印本，7 环境 × 17 方法 × 6 backbone，含物理边缘部署 |
-| **Useful Memories Become Faulty When Continuously Updated by LLMs**（arXiv:2605.12978） | 反例警示：LLM 反复把轨迹压缩成抽象记忆，效用**先升后降甚至低于无记忆**；GPT-5.4 先无记忆 100% 解出的 ARC-AGI 题，用「标准答案」巩固后反而 46% 答错 | 主张**原始情节是第一类证据**，显式门控巩固而不是每轮都触发；按任务族分组、一次性全池巩固优于流式增量 | 预印本，含 5 个环境 + 受控 testbed |
-| **Human-Inspired Memory Architecture for LLM Agents**（Microsoft，arXiv:2605.08538） | 六机制：睡眠期巩固、干扰式遗忘、痕迹成熟、检索时再巩固、实体图、多线索检索；hot/warm/cold 三层 TTL；五因子重要性评分（新近/频率/贝叶斯惊讶/实体显著性/结果） | VSCode issue 数据集（13K issues / 120K events）去重巩固 **97.2% 保留精度、存储 −58%**；默认每 6 小时批次 | 预印本，含合成阈值标定避免评测泄露 |
-| **Auto-Dreamer**（arXiv:2605.20616） | 快慢双时标：在线快写 + 离线慢巩固；核心操作是**区域重写（region rewriting）**——把选定区域当只读证据，合成紧凑替代集并 **supersede 原区域**，旧条目默认不留存 | ScienceWorld 41.1%（+7pp）且内存 **12× 更少**；ALFWorld 60.2% 且 **6× 更少**；用 GRPO + 反事实效用惩罚冗余 | 预印本，跨环境迁移与 writer-backbone 迁移测试 |
-| **RecMem**（arXiv:2605.16045） | 潜意识层先用轻量 embedding 暂存，**只有语义簇持续复现才调用 LLM 抽取**；另有语义精修回收被摘要丢掉的细节 | 记忆构建 token 成本比 SOTA 降最多 **87%**（LoCoMo 7.8×），准确率反超 | 预印本，LoCoMo + LongMemEval-S0 |
+| [**CrystalMem**](https://arxiv.org/abs/2608.00303) | 提出「记忆滞后」：预算先收紧再恢复后，能力回不去，因为删除/单向压缩毁掉了重建材料。论文提出多级保真度降级 + 验证性再结晶 | 作者报告：50% 字节预算下恢复能力匹配满预算最强 budgeted baseline；等预算平均 +4.6pp | 预印本自报结果。kit 的 FULL / COMPRESSED / SKELETAL / TRACE 是工程化借鉴，不表示论文验证了这组状态名称 |
+| [**Useful Memories Become Faulty When Continuously Updated by LLMs**](https://arxiv.org/abs/2605.12978) | 连续巩固在所测设置中可能让效用先升后降；原始轨迹保留有竞争力，作者建议将其视为一等证据并显式门控巩固 | 作者报告在 ARC-AGI Stream 受控设置中，保留 raw episodes 的策略优于强制巩固策略 | 预印本；支持“不要默认每轮巩固”，不证明所有抽取策略或团队数据必然退化 |
+| [**Human-Inspired Memory Architecture for LLM Agents**](https://arxiv.org/abs/2605.08538) | 提出睡眠期巩固、干扰式遗忘、痕迹成熟、检索时再巩固、实体图和多线索检索 | 作者报告 VSCode issue 集去重巩固保留精度 97.2%、存储减少 58%；LongMemEval 大规模设置与 raw retrieval 精度接近（置信区间重叠） | 预印本自报；删除了摘要无法核实的“默认每 6 小时”细节 |
+| [**Auto-Dreamer**](https://arxiv.org/abs/2605.20616) | 将在线采集与离线巩固解耦；选定区域作为只读证据，结合来源轨迹生成替代集并 supersede 原区域 | 作者报告 ScienceWorld 比最强 baseline 高 7 点且活跃记忆小 12×；held-out ALFWorld 记忆小 6× | 预印本自报；kit 借鉴有界重写和来源回查，不要求训练论文中的 consolidator |
+| [**RecMem**](https://arxiv.org/abs/2605.16045) | 轻量 embedding 暂存交互，仅在语义相似交互持续复现时调用 LLM 抽取，并进行 semantic refinement | 作者报告记忆构建 token 成本最多降低 87%，且所测系统准确率更高 | ACL 2026 Findings；kit 借鉴“复现门控”，不承诺同等成本降幅 |
 | **LightMem**（ICLR 2026，arXiv:2510.18866） | 感官记忆预压缩（LLMLingua-2）+ 主题感知短时缓冲 + **睡眠期离线并行更新**；在线只做 soft update，避免实时误删 | 在线 test-time token 最高省 106×/117×，API 调用最高 159×/310×；总 token 最高省 38×/20.9× | **ICLR 2026 已发表** |
 | **Mnemon**（arXiv:2609.36059） | **写入时不做任何决定**：只存带时间戳原始记录；System 1 小决策模型做大量快判断（是否需要/是否过时），System 2 LLM 规划搜索；离线只建指向原始记录的索引 | BEAM 从 100K 到 10M token，每题成本仅增 **1.11×**；LoCoMo 91.7% / LongMemEval-S 83.8%（<4k 上下文 token） | 预印本 |
 | **Darwinian Memory**（arXiv:2601.22528） | 把记忆当生态系统：效用驱动自然选择，生存价值 = 边际效用（含冷启动保护）× Sigmoid 时间衰减 × 可靠性惩罚；用肘部法做稳态剪枝，加概率变异防局部最优 | GUI 多应用基准成功率 +18.0%、执行稳定性 +33.9%，同时降低延迟 | 预印本 |
