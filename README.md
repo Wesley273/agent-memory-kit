@@ -111,7 +111,14 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 - Zhang et al. [Useful Memories Become Faulty When Continuously Updated by LLMs](https://arxiv.org/abs/2605.12978), 2026 preprint. 连续巩固风险与保留原始轨迹的实验依据。
 - Ye et al. [Auto-Dreamer: Learning Offline Memory Consolidation for Language Agents](https://arxiv.org/abs/2605.20616), 2026 preprint. 离线区域重写与来源轨迹核查。
 - Dai et al. [RecMem: Recurrence-based Memory Consolidation for Efficient and Effective Long-Running LLM Agents](https://arxiv.org/abs/2605.16045), ACL 2026 Findings. 复现触发巩固。
+- Wu and Huang. [CrystalMem: Elastic Memory for Self-Evolving LLM Agents via Knowledge Crystallization](https://arxiv.org/abs/2608.00303), 2026 preprint. 可逆降级与验证性再结晶；本 kit 的状态名和策略参数是工程适配。
+- Zou et al. [Remember the Decision, Not the Description: A Rate-Distortion Framework for Agent Memory](https://arxiv.org/abs/2605.10870), 2026 preprint (v2, 2026-12). 以决策损失而非描述相似度看记忆压缩。
 - Weller et al. [On the Theoretical Limitations of Embedding-Based Retrieval](https://arxiv.org/abs/2508.21038), ICLR 2026. 单向量检索表达能力边界。
+- Akarsu et al. [From BM25 to Corrective RAG: Benchmarking Retrieval Strategies for Text-and-Table Documents](https://arxiv.org/abs/2604.01733), 2026 preprint. 异构文本/表格语料上的检索策略比较。
+- Strich et al. [T²-RAGBench: Text-and-Table Benchmark for Evaluating Retrieval-Augmented Generation](https://aclanthology.org/2026.eacl-long.8/), EACL 2026. 文本与表格 RAG 评测集。
+- Yoon et al. [Reranking Misses the Bridge: Diagnosing Multi-Hop RAG Failures with Grounded-Bridge Reranking](https://arxiv.org/abs/2612.06892), AAAI 2027 接收论文的扩展预印本. 多跳候选覆盖与重排诊断；GBR 的基准结果不代表本地收益。
+- Tang and Yang. [MultiHop-RAG: Benchmarking Retrieval-Augmented Generation for Multi-Hop Queries](https://arxiv.org/abs/2401.15391), 2024 preprint. 多跳查询及其支持证据基准。
+- [Milvus Vector Graph RAG](https://github.com/zilliztech/vector-graph-rag), project implementation and author-reported benchmark results. 工程对照参考，不是独立复现实验。
 
 ### 官方产品文档
 
