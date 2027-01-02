@@ -1,5 +1,47 @@
 # 四层记忆架构
 
+## 架构图：从会话事件到可验证的记忆
+
+```mermaid
+flowchart LR
+  subgraph Online[在线：当前任务路径]
+    U[用户任务] --> L1[L1 指令 / 约束]
+    U --> L2[L2 常驻偏好与检索线索]
+    L1 --> A[Agent 执行]
+    L2 --> A
+    A --> R{需要历史或证据？}
+    R -->|是| Router[按查询类型路由]
+    Router --> L3[L3 项目知识库<br/>词法 / 混合检索 / 重排]
+    Router --> L4[L4 共享事实<br/>权限与时效过滤]
+    L3 --> A
+    L4 --> A
+    A -->|长任务状态| CP[Checkpoint]
+  end
+  subgraph Offline[离线：治理与学习路径]
+    A -->|结束 / 解决卡点| Raw[脱敏原始轨迹<br/>冷链留证]
+    Raw --> Gate[复现 / 价值 / 敏感信息门控]
+    Gate -->|候选| Distill[memory-distill<br/>ADD / UPDATE / DELETE / NOOP]
+    Distill --> Budget[容量与时效治理<br/>降级 / 索引对账]
+    Budget --> Eval[分层回归评测<br/>无记忆 / 搜轨迹 / 蒸馏记忆]
+    Eval -->|通过后版本化更新| L2
+    Eval -->|通过后版本化更新| L3
+  end
+```
+
+在线路径只注入当前任务需要的有限上下文；离线路径保存来源证据、治理候选并评测变更。L4 是否部署取决于共享范围、权限和时效需求，并非所有团队的必选依赖。
+
+## 设计依据到工程落地的追溯
+
+| 研究/证据 | 可迁移的发现 | 本架构里的设计选择 | 工程落点 | 验证方式与边界 |
+|---|---|---|---|---|
+| [MemoryAgentBench](https://arxiv.org/abs/2507.05257)（2025 预印本） | 记忆需覆盖检索、增量学习、长程理解、选择性遗忘 | 生命周期分阶段治理，不以召回率作为唯一目标 | `12-lifecycle-and-evaluation/` 分层用例与维护操作 | 团队回归按自身任务构造；基准维度不等于生产效果证明 |
+| [Useful Memories Become Faulty When Continuously Updated by LLMs](https://arxiv.org/abs/2605.12978)（2026 预印本） | 连续巩固可能损害有用记忆；原始轨迹保留在对照实验中有价值 | 在线留证、门控巩固，避免每次会话强制重写 | `07-config/` raw log、`12-lifecycle-and-evaluation/` 离线蒸馏 | 论文实验不能推出所有巩固都失败；用本地 A/B/C 评测确认净效用 |
+| [Auto-Dreamer](https://arxiv.org/abs/2605.20616)（2026 预印本） | 慢速离线巩固可在有界工作区重写，并回查来源轨迹 | 主题/任务族分区重写、旧区域 supersede、先留冷链快照 | `13-memory-homeostasis/` 有界重写、git 版本化 | 论文包含训练与特定环境；这里借鉴流程结构，不假设复现其性能数字 |
+| [Mem2ActBench](https://aclanthology.org/2026.acl-long.370/)（ACL 2026） | 记忆评测还要看它是否被用于工具选择和参数 grounding | 增加行动落地组，测工具名、参数与约束遵循 | `12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md` | 先用模拟工具/人工标注；未与完整 benchmark 对齐时不宣称等价 |
+| AnythingLLM 官方 [API 文档](https://docs.useanything.com/features/api) 与 [v1.21.0 更新说明](https://docs.anythingllm.com/changelog/v1.21.0) | API key 可访问其授权 API；scoped key 的能力有版本边界 | L3 载体可选且按最小权限配置 | `11-hook-driven-memory/anythingllm-config.md` | 部署实例 `/api/docs` 为实际接口依据；API key 不进仓库与日志 |
+
+以上是“参考后形成的工程假设”，不是论文对本仓库方案的验证。每个团队都应以查询分布、权限边界、可用工具和回归结果决定是否采用某个可选层。
+
 ## 为什么要分层
 
 每个编码 agent 会话都从全新的上下文窗口开始。把"当前对话""这个项目""这个用户的所有项目""整个组织"混在一处，会导致：该记的被淹没、过期的反复命中、越权的信息被读到。
