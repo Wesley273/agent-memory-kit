@@ -63,13 +63,14 @@ MemFS 把目录树常驻 system prompt，文件名与 frontmatter `description` 
 
 ### 3. git worktree 并发 memory swarm
 
-MemFS 用 git worktree 让多个 memory subagent 各自在隔离分支处理一段历史/一个主题，再 merge 回主记忆；FrontierMemory 上 swarm 达 82.2%，高于单 agent harness。
+Context Repositories 的初始化流程用 git worktree 隔离并行 subagent 的记忆写入，再合并结果；Letta 后续报告的 FrontierMemory v1.2 swarm 结果为 Fable 5.2 82.2%、Gemini 4 Neon 73.3%、Opus 5.5 66.7%。这属于 Letta 自报结果：相关博文没有给出这组分数的 token/推理成本对齐数据，也没有单独隔离 worktree 的因果贡献。另一篇架构研究显示 FrontierMemory 得分与成本前沿会随模型和协调架构变化，因此不能据此认定并行本身普遍优于单 agent。
 
-落地含义：`memory-distill` 的全量整理从单线程升级为**分片并行**：
+落地含义：将分片并行作为**有预算上限的实验路径**，先在可独立写入的主题/任务队列上验证：
 - 按主题/任务族/时间窗切分待沉淀队列与知识库区域
 - 每个 subagent 在独立 worktree 内做四操作决策与有界区域重写
 - 冲突按 git 合并流程暴露，由主 agent 或人工仲裁，**禁止静默 last-writer-wins**
 - 与 `13-memory-homeostasis` 的「有界区域重写（≤30 条/次）」天然契合：每个 worktree 就是一个有界区域
+- 对照单 agent 基线时，固定总 token、模型、任务集合和时间预算，并记录成功率、调用成本、冲突处理量与失败恢复情况；没证明质量收益覆盖额外调用和合并成本前，不默认并行。
 
 ### 4. 评测升维：三方对照 + 四维记忆卫生
 
@@ -118,5 +119,5 @@ MemFS 用 git worktree 让多个 memory subagent 各自在隔离分支处理一�
 
 - MemGPT: *Towards LLMs as Operating Systems*（2023.10）；Sleep-time Compute, arXiv:2504.13171（2025.04）
 - Letta: *Benchmarking AI Agent Memory: Is a Filesystem All You Need?*（2025.08）；*Context Repositories: Git-Based Memory for Coding Agents*（2026.02）；*Context Constitution*（2026.04）；*Red-Teaming the Context Constitution*（2026.06）
-- Letta: [FrontierMemory leaderboard](https://frontiermemory.com/) 与 [changelog](https://frontiermemory.com/changelog/)（版本、基线与成本口径）；*Evaluating Memory in Production Agents / Context-Bench V2*（2026.07）；[Is Trajectory Search All You Need for Agent Memory?](https://www.letta.com/blog/is-search-all-you-need/)（2026.12）；*Swarm Harnesses*（2026.12）
+- Letta: [FrontierMemory leaderboard](https://frontiermemory.com/) 与 [changelog](https://frontiermemory.com/changelog/)（版本、基线与成本口径）；*Evaluating Memory in Production Agents / Context-Bench V2*（2026.07）；[Is Trajectory Search All You Need for Agent Memory?](https://www.letta.com/blog/is-search-all-you-need/)（2026.12）；[Swarm Harnesses](https://www.letta.com/blog/swarm-harness/) 与 [Studying Swarm Architectures](https://www.letta.com/blog/studying-swarm-architectures/)（2026.12，分数与成本受模型/架构影响）；[Context Repositories](https://www.letta.com/blog/context-repositories/)（git-backed memory 和 worktree 并行机制）
 - 互补证据：arXiv:2605.12978（巩固效用先升后降、原始情节须留证）、CrystalMem（arXiv:2608.00303）
