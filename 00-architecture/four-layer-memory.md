@@ -37,6 +37,8 @@ flowchart LR
 | [MemoryAgentBench](https://arxiv.org/abs/2507.05257)（2025 预印本） | 记忆需覆盖检索、增量学习、长程理解、选择性遗忘 | 生命周期分阶段治理，不以召回率作为唯一目标 | `12-lifecycle-and-evaluation/` 分层用例与维护操作 | 团队回归按自身任务构造；基准维度不等于生产效果证明 |
 | [Useful Memories Become Faulty When Continuously Updated by LLMs](https://arxiv.org/abs/2605.12978)（2026 预印本） | 连续巩固可能损害有用记忆；原始轨迹保留在对照实验中有价值 | 在线留证、门控巩固，避免每次会话强制重写 | `07-config/` raw log、`12-lifecycle-and-evaluation/` 离线蒸馏 | 论文实验不能推出所有巩固都失败；用本地 A/B/C 评测确认净效用 |
 | [Auto-Dreamer](https://arxiv.org/abs/2605.20616)（2026 预印本） | 慢速离线巩固可在有界工作区重写，并回查来源轨迹 | 主题/任务族分区重写、旧区域 supersede、先留冷链快照 | `13-memory-homeostasis/` 有界重写、git 版本化 | 论文包含训练与特定环境；这里借鉴流程结构，不假设复现其性能数字 |
+| [RecMem](https://arxiv.org/abs/2605.16045)（ACL 2026 Findings） | 相似交互持续复现后再调用 LLM 巩固，可降低构建成本 | 复现门控；不把一次会话结束等同于必须抽取 | `13-memory-homeostasis/HOMEOSTASIS-POLICY.md` raw log 复现计数 | 论文收益依赖其基准/系统；本 kit 的 ≥2 阈值是可调起点，不是论文结论 |
+| [CrystalMem](https://arxiv.org/abs/2608.00303)（2026 预印本）与 [DeMem](https://arxiv.org/abs/2605.10870)（2026 预印本） | 记忆容量受限时关注可恢复性与压缩后决策损失 | 保留 archive_ref，降级/再结晶可回滚；按决策影响而非文本长度评估 | `13-memory-homeostasis/` 保真度阶梯、冷链和误降率 | 项目评分公式及参数为启发式，尚未被这些论文验证 |
 | [Mem2ActBench](https://aclanthology.org/2026.acl-long.370/)（ACL 2026） | 记忆评测还要看它是否被用于工具选择和参数 grounding | 增加行动落地组，测工具名、参数与约束遵循 | `12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md` | 先用模拟工具/人工标注；未与完整 benchmark 对齐时不宣称等价 |
 | AnythingLLM 官方 [API 文档](https://docs.useanything.com/features/api) 与 [v1.21.0 更新说明](https://docs.anythingllm.com/changelog/v1.21.0) | API key 可访问其授权 API；scoped key 的能力有版本边界 | L3 载体可选且按最小权限配置 | `11-hook-driven-memory/anythingllm-config.md` | 部署实例 `/api/docs` 为实际接口依据；API key 不进仓库与日志 |
 
