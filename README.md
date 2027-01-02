@@ -119,6 +119,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 - Uddin et al. [From Recall to Forgetting: Benchmarking Long-Term Memory for Personalized Agents (Memora)](https://arxiv.org/abs/2604.20006), 2026 preprint. 覆盖记忆、推理和推荐任务，并关注无效旧记忆复用；对应工程落点：评测模板记录新旧值同在时的旧值回答/行动率。其 FAMA 指标不直接移植为本 kit 的通用分数。
 - Yagubyan. [The Coin Flip Judge? Reliability and Bias in LLM-as-a-Judge Evaluation](https://arxiv.org/abs/2606.13685), 2026 preprint；Qian et al. [Who can we trust? LLM-as-a-jury for Comparative Assessment](https://proceedings.mlr.press/v306/qian26i.html), ICML 2026. 研究自动评审的运行间波动、位置偏差和评审可靠性差异。对应工程落点：评测报告登记盲化、重复判分、顺序互换与人工抽样复核；不把论文中的数值当成本项目阈值。
 - Dwork et al. [Generalization in Adaptive Data Analysis and Holdout Reuse](https://proceedings.neurips.cc/paper_files/paper/2015/hash/bad5f33780c42f2588878a9d07405083-Abstract.html), NeurIPS 2015. 研究根据同一 holdout 的反馈自适应提出和选择后续假设时产生的泛化风险；对应工程落点：把调参与确认任务隔开，记录 holdout 查看/使用历史，固定样本分析或预先登记有效的序贯查看方案。这里采用数据隔离的简化工程实践，不声称实现论文的 reusable-holdout 机制。
+- Sutariya and Petersen. [meval: A Statistical Toolbox for Fine-Grained Model Performance Analysis](https://arxiv.org/abs/2512.17409), 2025 preprint. 针对细粒度模型评测讨论分组指标选择、不确定性与多重比较；对应工程落点：预登记少量关键发布切片、对小分层报告分子/分母和效应区间，其他切片明确标为探索性。论文工具面向医疗影像，本 kit 不复用其分数或具体统计实现。
 
 ### 记忆治理与检索
 

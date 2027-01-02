@@ -56,6 +56,7 @@
 - 异步写入按 `expected_event_id` 验证事件进入 active generation；超时回退权威源或明确 stale/blocked；用同一事件回放同步/异步路径并记录可见性延迟、backlog、陈旧读取与分阶段成本
 - 对合并/改写型构建器，按新增 chunk/token 分桶记录边际成本与库规模；连续批次成本上升时排除重试和版本/输入变化，再比较局部 compact 与完整 rebuild 的成本、评测质量和回滚能力；候选 generation 仍须经过发布门控
 - compact/rebuild 发布前核验派生来源、授权范围、保留期限与易变事实前提未被放宽，抽样回归和撤销/删除传播通过；失败时保留旧 active generation 或 blocked，不以成本降低代替正确性验收
+- 评测开跑前登记唯一主指标、少量关键发布切片与护栏；多切片承担正式 go/no-go 时预先定义比较族和多重比较处理，探索性切片不作确认性发布依据，稀疏切片结果为未定时不得声称已证明无风险/无回退
 - 并行 worktree 变更用同一受影响回归分别验证每个分片与合并结果；记录单项通过而组合失败的 semantic interference，未解释/修复前不发布（详见 `14-token-space-learning/TOKEN-SPACE-POLICY.md`）
 - 对必须一起生效的跨文档事实组，试点权威 scope membership revision + immutable release manifest + 单一 CAS active pointer；注入漏成员/重复成员、成员增删并发、两 writer 基于同一 parent 发布、分片失败、pointer 切换中断与撤销竞态。验证成员与 required 集合完全一致、读者只能得到完整旧/新快照，CAS 输家重基/中止，后端不支持 manifest gate 时 scope 被阻断或转权威源
 - 针对锁定的 AnythingLLM 版本核对 `/api/docs` 并做契约测试：workspace 移除后旧来源不可检索；上传后以文档化 job/status 终态或有界探针轮询确认 embedding 完成（固定 sleep 不算），超时保持 blocked；新旧值回归通过。另验证 workspace 移除与 My Documents 全局擦除范围；未证明 staging workspace + 外层 router 能切代前，按安全窗口更新，不承诺原子切换
