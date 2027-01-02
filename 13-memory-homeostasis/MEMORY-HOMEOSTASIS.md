@@ -135,7 +135,7 @@ C(m) = 决策区分度                            # 与其他记忆合并后是�
 这是最工程化、也最容易立刻见效的一块。RAG 索引默认「只增不删」，有三种典型故障（orphaned chunks / ghost documents / shifted chunk boundaries）：
 
 1. **文档注册表（doc registry）**：维护文档当前 `source_revision / active_generation / acl_version / state`，并以 `(doc_id, generation_id, chunk_id)` 追踪分代 chunk 的 hash、来源和处置状态。`doc_id` 用源文件路径/ID，**不用自增计数**；`chunk_id` 用 `hash(doc_id + 规范化后的 chunk 文本 + 文档内序号)`，文本未变则 ID 不变。registry 的 `state` 是读时有效性权威（至少区分 `active`、`updating`、`revoked/deleting`、`blocked`）；索引或模型看到旧记录的 revoked 标记不代表它会被拦截，所有召回出口都要 gate 到当前 active revision/generation 和 ACL。registry/权限查询不可用时 fail closed，不可把相似度排序或 prompt 指令当撤销 enforcement。
-2. **分代发布，不让新旧版本同时可检索**：新 chunk 先进入 staged generation，检查完数量、hash 和 ACL 元数据后原子切换 active generation；所有检索必须过滤到当前 generation。旧代切换后立即不可见，再异步清理。删除/撤权/到期先阻断当前 generation 和缓存/在途请求，不能等待物理清理或宽限期。
+2. **分代发布，不让新旧版本同时可检索**：单文档更新用 staged generation，经数量、hash 和 ACL 校验后切换 active generation；同一任务约束/实体状态必须由多篇文档共同成立时，再用 consistency scope 的 immutable release manifest 和单一 active pointer 整批切换。所有检索先过逐文档 gate，再过当前 release manifest gate。旧代切换后立即不可见，再异步清理。删除/撤权/到期先阻断当前 generation、release、缓存和在途请求，不能等待物理清理或宽限期。具体契约见 `HOMEOSTASIS-POLICY.md`。
 3. **显式删除信号**：源文档删除必须触发 `delete_by_doc(doc_id)`；定期做「源清单 vs 索引清单」集合差对账，找出幽灵文档，单次删除超阈值（如 5%）要告警而不是静默执行。
 4. **入库前冗余过滤**：重叠切分与重复段落先做实体/语义去重（arXiv:2604.24334 实体过滤可减 25%–36% 索引且 recall 下降 <6%）；相邻 chunk 设最小信息增量门槛。
 5. **AnythingLLM 侧落地**：降级/删除时同步调用 Developer API 删除对应 workspace 文档并触发重嵌，不能只改本地 Markdown——否则本地瘦了、向量库还胖着。更新发布按 `11-hook-driven-memory/anythingllm-config.md` 先封锁旧来源、按实例 `/api/docs` 替换/上传并等待验证；未证实 workspace 原子切换前接受短暂不可用，不暴露新旧重叠版本。换 embedding 模型必须全量 re-embed。

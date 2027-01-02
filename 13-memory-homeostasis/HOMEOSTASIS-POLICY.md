@@ -155,6 +155,26 @@ CREATE TABLE doc_chunk_registry (
 
 `last_event_id` 同时定义了写入可见性边界。普通查询可读取当前 `active_generation`，并携带 `source_revision`、`last_event_id` 和 `updated_at` 供审计；要求本轮刚发生事件已生效的调用方传入 `expected_event_id`，在有界等待内确认该事件（或已验证包含该事件的后续 revision）已进入当前 active generation。等待超时必须回退权威源，或返回 stale/blocked 状态；不能把旧 generation 当作满足该依赖。记录事件到 active 的可见性延迟、未完成 backlog 与最老事件年龄。若后端不能验证 generation 包含关系，就只接受精确 `last_event_id` 匹配并走权威源回退。
 
+### 跨文档一致性范围（仅用于必须一起生效的事实组）
+
+逐文档 active generation 不能保证跨文档更新原子性。若一个任务约束、实体状态或派生事实需要多篇文档共同成立，给它们登记稳定的 `consistency_scope_id`；互不依赖的笔记继续走现有逐文档流程，不要求全库事务。对该 scope 用不可变 release manifest 列出完整可读快照（每个 `doc_id + generation_id + source_revision`，包括本批未修改但仍属于该 scope 的成员），并维护唯一 `active_release_id` 指针。检索候选除逐文档 gate 外，还须命中当前 release manifest；因此整个 scope 只会暴露上一份完整快照或新完整快照。
+
+推荐的最小控制表（实际列类型按后端调整；这是接口草案，不是已执行 migration）：
+
+```text
+memory_release(release_id, consistency_scope_id, parent_release_id,
+               manifest_hash, state: staged|active|aborted, created_at, activated_at)
+memory_release_member(release_id, doc_id, generation_id, source_revision,
+                      PRIMARY KEY (release_id, doc_id))
+memory_release_current(consistency_scope_id PRIMARY KEY, release_id)
+```
+
+发布顺序：读取并记下 `parent_release_id` → 为受影响文档准备 staged generations → 从 parent 快照复制未变成员并替换本批成员 → 校验成员完整性、revision、来源/授权/保留期限、跨文档冲突和回归 → 在一个 registry 事务中以 parent release 条件更新 current pointer。若后端不支持事务，用单个具备 CAS 的 pointer store 作唯一发布点，manifest 必须先完整且不可变。CAS 失败说明另一 writer 已发布：基于新 parent 重建/重放并重验，或中止交由仲裁；禁止 last-writer-wins。旧 release 保留用于审计/回滚，但当前检索 gate 只允许 active pointer 指向的 release；授权撤销/删除仍立即 block 相关来源，不等待 release 切换或清理。
+
+每个查询在第一次检索前读取并固定一个 `release_id`，该请求的所有检索轮次、缓存键和证据引用都绑定此 release，不能每轮重新读取 pointer。回答/工具动作发出前若当前 pointer 已变更，丢弃该请求基于旧 release 的证据并重查，或返回 stale/blocked；撤权、删除和到期按更严格的在途请求规则立即丢弃，不因固定快照而继续提供。
+
+要求读到某批跨文档更新的调用方传 `expected_release_id`，按 `expected_event_id` 语义有界等待；超时回权威源或 stale/blocked。若检索后端不能在文本进入模型上下文前按 manifest gate，则更新期间 block 该 scope 并回权威源查询；不能先把新旧文档同时放进 prompt，再靠模型消歧。没有显式 consistency scope 的资料不获得跨文档原子性承诺。
+
 对会比较或改写既有记录的构建器，维护计量至少按批次保存 `input_chunks`、库规模、变更类别、重试数、构建/embedding token 与耗时、更新后活跃/冷链字节数。报告每新增 chunk/token 的边际值及分桶趋势；不要只看全期总成本，因为它无法区分语料规模增长与算法成本斜率变化。趋势异常先排除重试、模型/提示版本和输入构成变化，再离线比较局部 compact 与完整 rebuild 的成本、回归质量、写入可见性和回滚能力；重建仅生成候选 generation，须通过现有发布门控后切换，不自动处置冷链源记录。
 
 对包含个人信息或其他受限内容的部署，再维护独立于 chunk 索引的 `memory_use_authorization` 当前态/事件账本。它记录的是系统对某来源在某主体作用域和用途下的**有效授权判定**，不把模型一句“可以记住”当成持久化权限，也不把用户偏好与组织策略/来源 ACL 混为一类：
