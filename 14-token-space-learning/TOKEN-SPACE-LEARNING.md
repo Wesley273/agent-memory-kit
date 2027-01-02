@@ -26,19 +26,19 @@
 
 上一轮 `13-memory-homeostasis` 引用 arXiv:2605.12978 得出「原始情节必须不可变留证、巩固要显式门控」，容易被误读成「留证就够了，别急着蒸馏」。Letta 2026-12 的对照实验把这件事讲清楚了：
 
-| 策略 | FrontierMemory 通过率 | 单任务成本 |
+| Letta 博文报告的比较 | 官方页面可确认的结论 | 适用范围 |
 |---|---|---|
-| Dreaming（离线蒸馏出记忆） | 91.1% / 86.7% / 71.1%（不同记忆模型） | $3.72 / $3.14 / $2.92 |
-| 纯轨迹搜索（raw trajectory search） | 66.7% | $4.28 |
-| 低推理预算：Dreaming vs 搜索 | **46.7% / 64.4% vs 4.4%** | — |
+| 轨迹搜索 vs dreaming | 使用合适的前沿记忆模型时，dreaming 在任务通过率和单任务成本上优于纯搜索；文中报告最高约 1.4× 通过率、1.5× 成本优势 | Letta 自有 FrontierMemory 实验；比较的是指定模型与 harness，不是所有记忆系统的普遍结论 |
+| 低推理预算 | 搜索相较无记忆提升有限；常驻的 dreamed memory 在低推理下表现更好 | Letta 博文描述的 minimal-effort 条件；不应外推为任意低预算 agent 的固定效果 |
+| 较弱模型生成的记忆 | 可能不如无记忆或纯搜索基线 | 该结果支持给蒸馏记忆加质量门禁，不代表所有蒸馏必然有效 |
 
 **结论不是二选一，而是分工**：
 
-- `raw_log` 留证是**冷链材料**（防记忆滞后、供再结晶），**不能拿「现场搜轨迹」当记忆**——低推理预算下 agent 根本意识不到该搜什么，纯搜索几乎失效。
+- `raw_log` 留证是**冷链材料**（防记忆滞后、供再结晶）；搜索是可用的检索策略，但 Letta 的指定低推理实验显示，agent 可能没能主动触发搜索，因此不能假设原始记录可自动替代常驻记忆。
 - 活跃层必须靠**门控蒸馏**（`memory-distill` skill / Dreaming），让结论常驻上下文、无需检索就能改变行为。
 - 但同一研究给出硬警告：**"Bad dreams are worse than no dreams"**——弱模型产出的记忆不如直接搜原始轨迹。这与 arXiv:2605.12978「巩固反而把记忆改坏」完全一致，所以**蒸馏必须过评测门禁**（净收益 ≤ 0 即回滚）。
 
-> 口径提醒：FrontierMemory 系 Letta 自家基准与自报数据，基准与 harness 与其他系统不可直接横比；这里取的是**机制结论**（常驻蒸馏 > 纯搜索；差记忆 < 不蒸馏），不是具体分数。
+> 口径提醒：这里保留 Letta 博文明确写出的最高相对优势，不复述旧表中的通过率和成本绝对值；该表无法从当前官方页面确认版本、模型配对及成本定义。FrontierMemory 已更新至 v1.2，当前 leaderboard 的任务模型、语料、基线和成本字段均有版本口径。官方 v1.2 页面报告 800 条源轨迹、15 个任务、三次独立运行，成本拆分为每次 dream 与每任务成本。故下文只采用有明确来源的机制结论，且不把厂商自报结果当作本 kit 的实测值。
 
 ---
 
@@ -118,5 +118,5 @@ MemFS 用 git worktree 让多个 memory subagent 各自在隔离分支处理一�
 
 - MemGPT: *Towards LLMs as Operating Systems*（2023.10）；Sleep-time Compute, arXiv:2504.13171（2025.04）
 - Letta: *Benchmarking AI Agent Memory: Is a Filesystem All You Need?*（2025.08）；*Context Repositories: Git-Based Memory for Coding Agents*（2026.02）；*Context Constitution*（2026.04）；*Red-Teaming the Context Constitution*（2026.06）
-- Letta: *FrontierMemory*（2026.10）；*Evaluating Memory in Production Agents / Context-Bench V2*（2026.07）；*Is Trajectory Search All You Need for Agent Memory?*（2026.12）；*Swarm Harnesses*（2026.12）
+- Letta: [FrontierMemory leaderboard](https://frontiermemory.com/) 与 [changelog](https://frontiermemory.com/changelog/)（版本、基线与成本口径）；*Evaluating Memory in Production Agents / Context-Bench V2*（2026.07）；[Is Trajectory Search All You Need for Agent Memory?](https://www.letta.com/blog/is-search-all-you-need/)（2026.12）；*Swarm Harnesses*（2026.12）
 - 互补证据：arXiv:2605.12978（巩固效用先升后降、原始情节须留证）、CrystalMem（arXiv:2608.00303）

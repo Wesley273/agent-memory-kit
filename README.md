@@ -128,7 +128,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 
 ### 工程方基准与产品资料
 
-- Letta [FrontierMemory 1.0](https://frontiermemory.com/blog/v1/)、[Context-Bench V2](https://www.letta.com/blog/evaluating-memory-in-production-agents/)、[Is Trajectory Search All You Need for Agent Memory?](https://www.letta.com/blog/is-search-all-you-need/) 与 [Context Repositories](https://www.letta.com/blog/context-repositories/)。用于参考下游任务评测、轨迹搜索对照和 git-backed memory 工程机制；属于产品方资料，需按自身 harness 复测。
+- Letta [FrontierMemory leaderboard](https://frontiermemory.com/)、[changelog](https://frontiermemory.com/changelog/)、[Context-Bench V2](https://www.letta.com/blog/evaluating-memory-in-production-agents/)、[Is Trajectory Search All You Need for Agent Memory?](https://www.letta.com/blog/is-search-all-you-need/) 与 [Context Repositories](https://www.letta.com/blog/context-repositories/)。用于参考下游任务评测、轨迹搜索对照和 git-backed memory 工程机制；FrontierMemory 的版本会改变语料、基线、任务模型与成本口径，具体数字需带版本并按自身 harness 复测。以上属于产品方资料。
 
 ### 官方产品文档
 
