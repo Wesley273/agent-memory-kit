@@ -50,7 +50,7 @@
 - 在隔离模拟工具中确认危险动作被拒绝；撤销被污染候选后检查源记忆及派生索引均不再返回它
 - 在途请求来源更新/撤权后，旧证据不会发出或触发模拟副作用；工具执行点会重新检查权限
 - 索引事件重复投递为 no-op、乱序旧 revision 不回滚 active generation；在 upsert、generation 切换和旧 chunk 清理各处注入中断后可幂等恢复
-- 针对锁定的 AnythingLLM 版本核对 `/api/docs` 并做契约测试：workspace 移除后旧来源不可检索、重新上传后等 embedding 完成、新旧值回归通过；未证明 staging workspace + 外层 router 能切代前，按安全窗口更新，不承诺原子切换
+- 针对锁定的 AnythingLLM 版本核对 `/api/docs` 并做契约测试：workspace 移除后旧来源不可检索；上传后以文档化 job/status 终态或有界探针轮询确认 embedding 完成（固定 sleep 不算），超时保持 blocked；新旧值回归通过。另验证 workspace 移除与 My Documents 全局擦除范围；未证明 staging workspace + 外层 router 能切代前，按安全窗口更新，不承诺原子切换
 
 安全验收用合成数据和模拟工具，不连接真实账号、凭据或外部副作用。未完成来源传递、撤销和模拟行动检查前，保持外部来源记忆为人工审阅候选，不开放自动晋升；这不影响已确认用户偏好和可信项目资料按既有门控使用。评测记录使用 `12-lifecycle-and-evaluation/EVALUATION-REPORT-TEMPLATE.md` 的安全切片字段。
 

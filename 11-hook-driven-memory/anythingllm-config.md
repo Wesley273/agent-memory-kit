@@ -117,8 +117,8 @@ SessionEnd hook
 
 1. registry 将该来源标 `updating`，调用侧先拒绝使用其旧证据/缓存；若调用侧不能按来源过滤，暂停该 workspace 的回答流量。
 2. 从目标 workspace 移除旧文档，并用实际查询确认它不再贡献来源；不要把“已从 workspace 移除”当成全局擦除。
-3. 使用实例 `/api/docs` 明确记录的 replace/update 操作上传当前 revision；若没有可验证的替换操作，则用新的版本化 document identity 上传，不复用可能仍指向旧 parsed file 的 library 条目。等待 embedding 完成，核对文档清单、hash/版本映射和 `/api/v1/workspace/:slug/chat` 返回的 `sources`。用新值正例和旧值反例做回归。
-4. 校验通过后才把 registry 设回 `active`；任一步超时/失败时保持 blocked 或 workspace 暂停，重试使用相同 event ID。禁止为了可用性重新开放旧版本。
+3. 使用实例 `/api/docs` 明确记录的 replace/update 操作上传当前 revision；若没有可验证的替换操作，则用新的版本化 document identity 上传，不复用可能仍指向旧 parsed file 的 library 条目。若该实例文档了异步 job/status 查询，则按该契约等待终态；否则用有上限的轮询检查文档清单和合成探针检索，直到新值出现在 `sources` 且旧值不再出现。仅等待固定时长不算完成信号。再核对 hash/版本映射，并用新值正例和旧值反例做回归。
+4. 校验通过后才把 registry 设回 `active`；job 失败、轮询超时、来源身份无法映射或回归不通过时保持 blocked 或 workspace 暂停，记录脱敏错误类别并用相同 event ID 重试。禁止为了可用性重新开放旧版本。
 
 AnythingLLM 官方说明：从 workspace 移除会删除该 workspace 的 vectors，但文件仍留在 My Documents；要求全局擦除时必须从 My Documents 删除，且这会移除所有 workspace 中的文档。若合规或租户隔离要求不能接受这个边界，先用无敏感合成数据验证部署版本的行为并选择适合的存储/隔离方案。
 
