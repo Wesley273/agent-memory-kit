@@ -155,6 +155,8 @@ CREATE TABLE doc_chunk_registry (
 
 `last_event_id` 同时定义了写入可见性边界。普通查询可读取当前 `active_generation`，并携带 `source_revision`、`last_event_id` 和 `updated_at` 供审计；要求本轮刚发生事件已生效的调用方传入 `expected_event_id`，在有界等待内确认该事件（或已验证包含该事件的后续 revision）已进入当前 active generation。等待超时必须回退权威源，或返回 stale/blocked 状态；不能把旧 generation 当作满足该依赖。记录事件到 active 的可见性延迟、未完成 backlog 与最老事件年龄。若后端不能验证 generation 包含关系，就只接受精确 `last_event_id` 匹配并走权威源回退。
 
+对会比较或改写既有记录的构建器，维护计量至少按批次保存 `input_chunks`、库规模、变更类别、重试数、构建/embedding token 与耗时、更新后活跃/冷链字节数。报告每新增 chunk/token 的边际值及分桶趋势；不要只看全期总成本，因为它无法区分语料规模增长与算法成本斜率变化。趋势异常先排除重试、模型/提示版本和输入构成变化，再离线比较局部 compact 与完整 rebuild 的成本、回归质量、写入可见性和回滚能力；重建仅生成候选 generation，须通过现有发布门控后切换，不自动处置冷链源记录。
+
 对包含个人信息或其他受限内容的部署，再维护独立于 chunk 索引的 `memory_use_authorization` 当前态/事件账本。它记录的是系统对某来源在某主体作用域和用途下的**有效授权判定**，不把模型一句“可以记住”当成持久化权限，也不把用户偏好与组织策略/来源 ACL 混为一类：
 
 ```text
