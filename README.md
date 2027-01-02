@@ -106,6 +106,9 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 - Yan et al. [Memory-R1: Enhancing Large Language Model Agents to Manage and Utilize Memories via Reinforcement Learning](https://arxiv.org/abs/2508.19828), arXiv v5, 2026-01. 四操作记忆管理与 outcome-driven 评测；本 kit 借鉴机制，不采用其 RL 训练流程。
 - Shen et al. [Mem2ActBench](https://aclanthology.org/2026.acl-long.370/), ACL 2026. 评测记忆对工具选择和参数 grounding 的作用。
 - He et al. [MemoryArena: Benchmarking Agent Memory in Interdependent Multi-Session Agentic Tasks](https://proceedings.mlr.press/v306/he26am.html), ICML 2026. 多会话任务、行动和环境反馈闭环评测。
+- Wang et al. [EvoMemBench: Benchmarking Agent Memory from a Self-Evolving Perspective](https://arxiv.org/abs/2605.18421), 2026 preprint. 以记忆范围（单次/跨会话）和内容（知识/执行）交叉组织评测；报告长上下文仍具竞争力、不同记忆形式没有普适优势。对应工程落点：评测报告把任务族和记忆机制分层记录，保留无记忆与轨迹搜索对照。
+- Mishra and Mishra. [Measuring How Persistent Memory Changes the Actions and Costs of Language Model Agents That Use Tools (MERIT)](https://arxiv.org/abs/2609.05441), 2026 preprint. 检查记忆对工具行动的边际作用、时序呈现、冲突解决与成本；对应工程落点：`12-lifecycle-and-evaluation/` 新增旧值行动率与显式/无提示更新切片，且继续按本地任务评估。
+- Uddin et al. [From Recall to Forgetting: Benchmarking Long-Term Memory for Personalized Agents (Memora)](https://arxiv.org/abs/2604.20006), 2026 preprint. 覆盖记忆、推理和推荐任务，并关注无效旧记忆复用；对应工程落点：评测模板记录新旧值同在时的旧值回答/行动率。其 FAMA 指标不直接移植为本 kit 的通用分数。
 
 ### 记忆治理与检索
 
