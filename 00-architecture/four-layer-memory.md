@@ -15,6 +15,10 @@ flowchart LR
     Router -->|部署并通过评测时| L4[L4 共享事实<br/>权限与时效过滤]
     L3 --> A
     L4 --> A
+    A -->|读源| Src[文件 / API / MCP]
+    Src -->|返回快照| Obs[易变工具观察<br/>source + revision + selector]
+    Obs --> A
+    Mut[外部源变更事件] --> Obs
     A -->|长任务状态| CP[Checkpoint]
   end
   subgraph Offline[离线：治理与学习路径]
@@ -29,6 +33,8 @@ flowchart LR
 ```
 
 在线路径只注入当前任务需要的有限上下文；离线路径保存来源证据、治理候选并评测变更。L4 是否部署取决于共享范围、权限和时效需求，并非所有团队的必选依赖。
+
+易变工具观察是**当前 run 的短时证据**，不属于新增持久记忆层。能检测源变更的 runtime 可登记并失效关联观察；不能接收变更事件的环境，在敏感答案或副作用前重新读取权威源。具体边界见 `11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md`。
 
 ## 设计依据到工程落地的追溯
 
@@ -51,6 +57,7 @@ flowchart LR
 | OWASP [RAG Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/RAG_Security_Cheat_Sheet.html) | ingestion 时检查权限不够；检索、缓存、输出和工具动作都需要关联授权与来源状态 | 更新/撤权后失效缓存，并在回答输出、工具副作用前复核在途请求；对索引变更做幂等恢复 | `13-memory-homeostasis/` generation 发布协议、处置流程和一致性回归；`09-implementation/ROLLOUT-PLAN.md` 故障注入验收 | 安全清单是工程指导，不证明某个实现已安全；仍需按部署环境实测 |
 | Shen et al., [*Revoked but Still Authoritative: An Empirical Study of Revocation Enforcement in Agent-Memory Systems*](https://arxiv.org/abs/2609.08258)（2026） | 撤销标记可能未写入、未暴露给调用方，或暴露后未在读取时执行；提示词处置不能替代检索前 gate | 以 registry/read adapter 的当前状态过滤 revoked/blocked 记录；registry 不可用时对受限来源 fail closed，并量测正常值误拦 | `03-knowledge-base/frontmatter-schema.md` 明确 frontmatter `status` 只是提示；`13-memory-homeostasis/MEMORY-HOMEOSTASIS.md` registry state；`12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md` 分阶段撤销指标；`09-implementation/ROLLOUT-PLAN.md` 合成契约验收 | 论文测 5 种系统与其 scenario/model 网格；结果不外推成本项目效果。语义冲突筛查会误拦当前值，须保留正例与误拦指标 |
 | Chen, [*Auth2State: Benchmarking Personalized Privacy in LLM Agent Memory*](https://arxiv.org/abs/2612.40465)（2026 preprint） | 对 60 个合成 persona、491 条事实和 72 次生命周期事件，分别审计授权决策、实际存储与后续回答；默认 ingestion 可使存储状态偏离显式判定，生命周期变化还可能留下可读残留 | 对个人/受限记忆使用可追溯的主体、用途、策略版本与有效期授权账本；写入、检索、再结晶与缓存都重新校验当前判定 | `13-memory-homeostasis/HOMEOSTASIS-POLICY.md` `memory_use_authorization` 契约；`12-lifecycle-and-evaluation/` decision/store/use/delete 切片；`09-implementation/ROLLOUT-PLAN.md` 合成授权变化验收 | 基准是合成主体与其测试系统；结果说明需要测状态闭环，不构成本 kit 的合规或部署效果保证 |
+| Liu et al., [*When Agent Context Goes Stale: Incoherence in Volatile Agent Context*](https://arxiv.org/abs/2610.05281)（2026 preprint） | 文件或外部资源的观察已注入 prompt 后，源发生变化仍可能影响后续推理；持久记忆检索 gate 无法自动修复已物化的工具观察 | 易变观察携带源、revision/hash、selector 与依赖；变更后刷新/抑制，重要工具动作前复核权威源 | `11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md` 易变观察协议；`05-checkpoint/` 续跑 freshness 字段；`09-implementation/ROLLOUT-PLAN.md` 注入 race 的验收 | Concord 在受控文件 race 的 40-task benchmark 和三种模型上评估；结果不外推到所有 runtime/MCP。未能编辑旧 prompt block 时，需额外依赖新鲜读取和工具侧校验 |
 | NIST [Privacy Framework 1.1](https://www.nist.gov/privacy-framework/using-privacy-framework-11) 与 [SP 800-88 Rev. 2](https://csrc.nist.gov/pubs/sp/800/88/r2/final) | 隐私风险治理需要覆盖数据生命周期；介质处置应按敏感度与风险规划 | 冷链保留期与容量分开；到期清理必须传播至派生记忆/索引并留最小审计证据 | `13-memory-homeostasis/HOMEOSTASIS-POLICY.md` TTL、[处置 manifest](../13-memory-homeostasis/RETENTION-DISPOSITION.md)；`03-knowledge-base/frontmatter-schema.md` `retention_until` | NIST 是治理指导，不给本项目设统一期限；部署方须按数据类别批准策略 |
 | [Memory Tax](https://arxiv.org/abs/2610.34073)、[MemTrapBench](https://arxiv.org/abs/2608.20202) 与 [StaleWorld](https://arxiv.org/abs/2611.40585) | 测试净收益、记忆诱发推理陷阱和静默漂移下的过期证据风险 | 固定回答模型/预算做配对 A/B/C 对照，另计离线成本；为易变结论记录可复核前提和业务有效区间 | `12-lifecycle-and-evaluation/` 成本与预算对照、漂移切片；`03-knowledge-base/frontmatter-schema.md` 的 `source_refs`、`valid_from`、`valid_until`、`premises` | 三项研究任务、指标和系统不同；论文结果只说明风险存在，不推断本 kit 有同样幅度 |
 | Akarsu et al., [*From BM25 to Corrective RAG*](https://arxiv.org/abs/2604.01733)；[T²-RAGBench](https://aclanthology.org/2026.eacl-long.8/) | 对整文金融文本/表格检索，context enrichment 提升 hybrid R@5 2.2pp；cross-encoder 结果更高，但论文未测二者组合 | 上下文增强作为可选索引优化，效果不能外推至 chunked kit 知识库 | `10-retrieval-paradigm/` 阶段 1 与 T²-RAGBench 证据说明 | 该实验以整份文档为单元；本地需按相同 query 集对照 baseline、enrichment、reranker 与组合，并记录索引成本 |

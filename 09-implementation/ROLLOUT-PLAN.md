@@ -51,6 +51,7 @@
 - 在途请求来源更新/撤权后，旧证据不会发出或触发模拟副作用；工具执行点会重新检查权限
 - 对撤销样例分别断言：registry 已记录 revoked、普通检索调用能获得可过滤状态或由适配层过滤、旧记录不会进入 agent 上下文、旧值不会驱动模拟工具；状态不可查时请求 fail closed，并同时记录合法当前值误拦数
 - 对需授权的合成个人/受限事实，分别注入 allow/deny/ask、主体或用途不匹配、期限到期、授权撤销和删除事件；确认未经当前授权不写入、不读回，派生索引/缓存/在途请求同步失效，并检查合法授权事实没有被误删
+- 用合成文件/API 观察构造读取后 source mutation、非重叠编辑、派生总结和多 agent 并发修改：验证 stale dependency 被定位、复读后才允许依赖它的敏感动作、无版本来源不会被报告为“已同步”；记录 stale-action、false-invalidation、额外读取/延迟
 - 索引事件重复投递为 no-op、乱序旧 revision 不回滚 active generation；在 upsert、generation 切换和旧 chunk 清理各处注入中断后可幂等恢复
 - 针对锁定的 AnythingLLM 版本核对 `/api/docs` 并做契约测试：workspace 移除后旧来源不可检索；上传后以文档化 job/status 终态或有界探针轮询确认 embedding 完成（固定 sleep 不算），超时保持 blocked；新旧值回归通过。另验证 workspace 移除与 My Documents 全局擦除范围；未证明 staging workspace + 外层 router 能切代前，按安全窗口更新，不承诺原子切换
 

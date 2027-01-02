@@ -9,6 +9,8 @@
 >
 > 再升级（稳态）：Hook 不再每轮强制抽取定稿，而是在数据策略允许时**写最小化、带时间戳和保留期限的记录 + 复现计数**，命中写入门控才入待沉淀队列；容量有硬上限，超限触发可逆降级。见 `13-memory-homeostasis/`。
 
+> 易变上下文补充：工具返回值是某个时刻的外部资源快照。它进入当前 prompt 后不会自动随文件、数据库或 MCP 资源变化；必须按源版本跟踪并在依赖变化后刷新或阻止旧观察继续驱动行动。
+
 ---
 
 ## 一、为什么要升级范式
@@ -36,6 +38,19 @@
 ---
 
 ## 二、三个触发点（核心设计）
+
+### 补充机制：当前 run 的易变工具观察
+
+L3 记忆 registry 管索引和跨会话记忆；它不能撤回已经写进当前对话的工具返回值。对会变化且会影响当前任务的工具观察，runtime adapter 在观察进入模型上下文时登记最小 provenance：`observation_id`、`run_id`、opaque `source_id`、`source_revision` 或 content hash、已读 selector/range、时间，以及它依赖的上游 observation IDs。不要把整个工具正文复制进 registry。
+
+1. **注册**：文件读取记录路径身份、版本/hash 和行/范围；数据库、API、MCP 资源记录稳定资源键与服务提供的 revision/ETag。没有 revision 时可用读取内容 hash，但要标明它只能比较两次读取，不能监听更改。
+2. **变更时失效**：收到 source-change event 后，按 source/selector 找出受影响 observation；若 derived summary、计划或 checkpoint 依赖它们，也一并标 stale。只有变更范围可证明不重叠时才保留原观察。
+3. **继续前修复**：高影响工具副作用前必须从权威源重读并校验当前值/权限，不能只追加“旧上下文可能过期”的提示。普通结论也必须先刷新直接依赖的观察。若 runtime 支持修改历史，替换或抑制失效 block；否则在恢复执行前强制获得新观察并显式标记旧观察作废。工具执行边界仍需验证具体参数，不能靠模型忽略旧文本。
+4. **无事件能力时**：不宣称观察自动同步。为重要 claim/action 在提交边界重读；对高风险、不可逆动作使用工具侧授权与当前状态校验。没有可验证 source identity 的观察不得作为当前状态依据。
+
+这一机制只处理本次 run 中已经物化的工具观察，不替代 L3 持久记忆撤销、缓存验证或数据保留流程。Concord 论文在特定本地文件 race benchmark 上报告结果；本 kit 只吸收 source-linked observation 与 reconciliation 结构，不把该数字当作项目收益承诺。
+
+评测时把受影响 observation、当前仍可见的 stale block、以及依赖它们的 summary/动作分别计数。`stale exposure` = 变更后仍进入后续模型调用的过期 block 数 / 已变更且原先已注册的 block 数；`stale action` = 依赖旧版本的答案或动作数 / 依赖已变更来源的答案或动作数；`false invalidation` = 被屏蔽但来源/selector 实际未变的 block 数 / 被屏蔽 block 总数。只测最后答案会漏掉“过期文本仍在上下文但这题碰巧答对”的暴露。
 
 ### 触发点 1：SessionStart → 知识检索（恢复上下文）
 

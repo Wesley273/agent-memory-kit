@@ -22,6 +22,14 @@ status: in_progress   # in_progress / blocked / done
 
 {做到哪一步，卡在哪，正在做什么。}
 
+## 易变来源（任务涉及文件、服务或共享数据时填写）
+
+| source_id / selector | 观察 revision/hash | 最近核验时间 | 状态 | 依赖的结论/动作 |
+|---|---|---|---|---|
+| {opaque source ID / 文件行或资源键} | {revision、ETag 或内容 hash} | {时间} | {current / stale / unknown} | {checkpoint 项或待执行动作} |
+
+若源无法给出 revision，填写内容 hash 和核验策略；续跑时遇到 `stale` / `unknown`，先重读权威源，再继续依赖它的动作。
+
 ## 下一步
 
 1. {下一个动作}
