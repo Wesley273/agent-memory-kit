@@ -84,7 +84,14 @@ Context Repositories 的初始化流程用 git worktree 隔离并行 subagent �
 
 判别规则：**C − A > 0** 才算有收益；**C − B ≤ 0** 说明蒸馏白做了（增加成本却不如直接搜原始记录），应收紧写入门控或回滚本批次蒸馏。
 
-同时引入 Context-Bench V2 的四维记忆卫生监控：**adherence**（是否遵循记忆）、**retrieval**（该查时是否查到）、**generalization**（能否迁移到新任务）、**hygiene**（是否产生重复/冲突/陈旧条目）。
+参考 Context-Bench V2 的两类任务、四个评估维度建立本 kit 自己的观测分类；这不是复刻基准。Letta 将 adherence 与 retrieval 归为 memory usage，将 generalization 与 hygiene 归为 memory generation；其 V2 是基于真实生产轨迹构造的私有基准，因此外部项目无法直接复现相同任务集。对本 kit 可落地为：
+
+| 维度 | 本 kit 的可观测定义 | 工程记录 |
+|---|---|---|
+| Adherence | 已加载的规则是否在行为中得到遵循 | 预先定义规则触发场景，记录遵循率和违规类型 |
+| Retrieval | 需要外部记忆时，是否及时检索到正确来源 | 记录检索触发率、命中来源和无效检索 |
+| Generalization | 从一次反馈提炼的规则能否迁移到新场景 | 用未参与写入的相邻任务检查行为迁移，禁止把原反馈原文当答案 |
+| Hygiene | 写入后是否保持准确、适用范围清晰、无重复冲突且可导航 | 记录重复/矛盾/过期项及修复前后差异 |
 
 ---
 
