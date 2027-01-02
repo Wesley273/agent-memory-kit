@@ -50,6 +50,63 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 >
 > 关键认知 6（Token-space 学习，Letta 对照）：**留证 ≠ 拿现场搜索当记忆，蒸馏也不是所有记忆的必经路径**。高复现且需要稳定影响后续行为的结论，可在对照评测通过后进入常驻层；低频事件和未验证的蒸馏结果留在冷链按需检索。L2 同时充当「检索触发器」，git worktree 并发先作为受预算约束的试点，评测须用「无记忆 / 纯轨迹搜索 / 蒸馏记忆」三方对照。详见 `14-token-space-learning`。
 
+## 架构、优化主线与参考来源
+
+**核心思路一览**：四层架构、六阶段生命周期与逐次优化都不是拍脑袋定的，每一项都能追到下面的研究文献或产品文档；本 kit 只迁移**机制、指标结构与工程护栏**，不移植论文数值，不照搬研究者的运行时或基准分数。逐篇「研究依据 → 设计选择 → 工程落点 → 验证边界」完整追溯表见 [`00-architecture/four-layer-memory.md`](00-architecture/four-layer-memory.md)。
+
+```mermaid
+flowchart LR
+  subgraph Line[架构与优化主线]
+    direction TB
+    S1[四层架构<br/>L1 指令 / L2 自动记忆 / L3 知识库 / L4 事实层]
+    S2[Hook 驱动闭环<br/>开头取 / 卡住查 / 结尾门控]
+    S3[六阶段生命周期 + 四原语<br/>ADD / UPDATE / DELETE / NOOP]
+    S4[稳态治理与显式遗忘<br/>硬上限 / 可逆降级 / 索引对账]
+    S5[Token-Space 检索触发器<br/>动态 pin/unpin / 三方对照]
+    S6[恢复与安全重试量化<br/>进度保留率 / 非幂等重放违规]
+    S1 --> S2 --> S3 --> S4 --> S5 --> S6
+  end
+  subgraph Refs[参考文献中的来源]
+    direction TB
+    R1[Claude Code memory<br/>RAG 与混合检索]
+    R2[Hook 事件语义 / Concord<br/>source-linked observation]
+    R3[Memory-R1 / Mem2ActBench<br/>MemoryAgentBench]
+    R4[CrystalMem / LightMem<br/>RecMem / Memory Tax]
+    R5[Letta Context Repositories<br/>FrontierMemory / STALE]
+    R6[Recoverability as a System Primitive<br/>AgentRewind]
+  end
+  subgraph Land[工程落地方向]
+    direction TB
+    P1[01-claude-md / 02-auto-memory<br/>03-knowledge-base / 11-anythingllm-config]
+    P2[07-config / 11-hook-driven-memory]
+    P3[12-lifecycle-and-evaluation<br/>examples/minimal/memory_kit]
+    P4[13-memory-homeostasis<br/>RETENTION-DISPOSITION]
+    P5[14-token-space-learning<br/>TOKEN-SPACE-POLICY]
+    P6[05-checkpoint<br/>EVALUATION-REPORT-TEMPLATE]
+  end
+  S1 -.参考.-> R1
+  S2 -.参考.-> R2
+  S3 -.参考.-> R3
+  S4 -.参考.-> R4
+  S5 -.参考.-> R5
+  S6 -.参考.-> R6
+  S1 --> P1
+  S2 --> P2
+  S3 --> P3
+  S4 --> P4
+  S5 --> P5
+  S6 --> P6
+```
+
+| 架构层 / 优化点 | 解决什么 | 参考来源（见「参考文献」） | 工程落点 | 验证与边界 |
+|---|---|---|---|---|
+| 四层记忆（L1–L4） | 必须命中的偏好/铁律确定性加载，历史证据按需检索；易变事实查权威记录 | Claude Code 官方 memory 文档；Weller et al. 单向量表达边界；BM25 / 混合检索研究 | `00-architecture`、`01-claude-md`、`03-knowledge-base`、`10-retrieval-paradigm` | 按查询类型路由；L4 时序图仅在权限与本地评测支持时启用 |
+| Hook 驱动闭环 | 开头定向取、卡住打断盲试、结尾留证与门控 | Claude Code Hook 事件语义；Concord 的 source-linked observation | `07-config/hook-examples.md`、`11-hook-driven-memory/` | 只在目标 agent 支持且脚本成功执行时成立；AnythingLLM 混合检索需在部署版本上校准 |
+| 六阶段生命周期 + 四原语 | 记忆可演化、可评测；「相似 ≠ 覆盖」，避免新旧版本并存 | Memory-R1 `{ADD, UPDATE, DELETE, NOOP}`；Mem2ActBench 行动落地；MemoryAgentBench | `12-lifecycle-and-evaluation/`、`examples/minimal/memory_kit/store.py` | 21 条 TDD 测试守护四原语与写入/读取门控；不迁入 RL 训练流程 |
+| 稳态治理与显式遗忘 | 活跃层设硬上限，原始留证 + 复现才巩固 + 可逆降级 + 索引对账 | CrystalMem 可逆降级；LightMem 在线/离线解耦；RecMem 复现门控；Memory Tax 净收益 | `13-memory-homeostasis/`、`RETENTION-DISPOSITION.md` | `30 天 / 3 次 / 80%` 等为本地试点启发式；到期删除须覆盖派生笔记、索引与评测副本 |
+| Token-Space 与三方对照 | L2 兼作检索触发器；用无记忆 / 纯轨迹搜索 / 蒸馏记忆量净收益与记忆税 | Letta Context Repositories / FrontierMemory；STALE 组合回归；Dwork et al. holdout 复用 | `14-token-space-learning/`、`TOKEN-SPACE-POLICY.md` | 借鉴机制、不迁入 Letta runtime；主指标须预注册，小样本只作诊断 |
+| 恢复与安全重试量化 | 在「非幂等重放违规 = 0」硬护栏下量已验证进度保留率与重执行开销 | Zhang & Liu *Recoverability as a System Primitive*；Zhuang et al. *AgentRewind* | `05-checkpoint/checkpoint-protocol.md`、`EVALUATION-REPORT-TEMPLATE.md`「多步任务恢复与安全重试」 | 只迁移指标结构与归因纪律；工作区外副作用无 undo 路径，未知状态非幂等动作不自动重放 |
+
 ## 目录导航
 
 | 文件 | 作用 | 对应症状 |
@@ -104,14 +161,14 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 - 私有化交付时，把记忆层边界、存储位置、读取审计一并说明。
 - 原始轨迹与派生记忆按数据类别配置保留期限；加密、归档或设为 `outdated` 都不等于永久保留。到期清理需同步覆盖派生笔记、检索索引和评测副本。
 
-## 参考文献与产品文档
+## 参考文献
 
-以下来源用于形成架构假设与工程设计；论文结果来自各自作者、基准与配置，**不代表本 kit 已复现其成绩**。每项设计到工程落点的对应关系见 [架构图与追溯表](00-architecture/four-layer-memory.md)。新增或修订论文时先在该追溯表登记「研究依据 → 设计选择 → 工程落点 → 验证边界」，此处只同步链接与一句话说明，避免两处各自维护造成口径漂移。
+以下来源用于形成架构假设与工程设计；论文结果来自各自作者、基准与配置，**不代表本 kit 已复现其成绩**。架构、优化主线与参考来源的总览见上文「架构、优化主线与参考来源」，逐篇「研究依据 → 设计选择 → 工程落点 → 验证边界」见 [架构图与追溯表](00-architecture/four-layer-memory.md)。新增或修订论文时先在该追溯表登记，此处同步链接、对应优化点与一句话说明，避免两处各自维护造成口径漂移。
 
 ### Agent 记忆与评测
 
-- Zhang and Liu. [Recoverability as a System Primitive for Long-Horizon AI Agents](https://arxiv.org/abs/2609.13672), 2026 preprint. 指出保存的状态不必然是可复用的恢复点，恢复动作应绑定支持证据并允许拒绝自动继续；对应落点：checkpoint 续跑前核验来源/权限/副作用，并显式选择 continue、revalidate、replay、rollback 或 stop。
-- Zhuang et al. [AgentRewind: Recoverable Execution for Long-Horizon LLM Agents](https://arxiv.org/abs/2608.14380), 2026 preprint. 将 agent 上下文 checkpoint 与受控环境状态对齐来支持长任务恢复；对应落点：checkpoint 记录来源版本、未决操作 ID 和可观察结果，故障回放评估恢复正确性。本文不引入环境快照运行时，也不外推论文任务成功率。
+- Zhang and Liu. [Recoverability as a System Primitive for Long-Horizon AI Agents](https://arxiv.org/abs/2609.13672), 2026 preprint. 指出保存的状态不必然是可复用的恢复点，恢复动作应绑定支持证据并允许拒绝自动继续；准确的字节还原与最终任务成功可能掩盖不被允许的起点。对应优化点：checkpoint 续跑前核验来源/权限/副作用，显式选择 continue、revalidate、replay、rollback 或 stop；对应评测指标：已验证进度保留率、重执行开销（`总动作尝试数 − 最终有效轨迹中的不同正向步骤数`）、非幂等重放违规与误阻断率，见 `EVALUATION-REPORT-TEMPLATE.md`「多步任务恢复与安全重试」。论文的 4 项确定性 + 20 项配对挑战及其动作计数属于作者设置，这里只迁移指标结构与「恢复决策需独立评测」的纪律，不外推数值或延迟/token 结论。
+- Zhuang et al. [AgentRewind: Recoverable Execution for Long-Horizon LLM Agents](https://arxiv.org/abs/2608.14380), 2026 preprint. 将 agent 上下文与受控环境的对齐检查点用于长任务恢复，保留前缀从执行日志恢复而非重执行，并注入累积的回滚记忆；对应优化点：checkpoint 记录来源版本、未决操作 ID 和可观察结果，故障回放按任务级配对评估恢复；对应评测指标：任务成功率与平均清单进度（部分进度）、配对恢复率与进度提升。论文明确工作区外（网络请求、外部服务、工作区外进程）无 undo 路径，这直接支撑本 kit「未知状态的非幂等动作不自动重放」硬护栏。本文不引入环境快照运行时，也不外推 MettleBench / Terminal-Bench 分数。
 - Wang. [MemDelta: Controlled Baselines and Hidden Confounds in Agent Memory Evaluation](https://arxiv.org/abs/2606.29914), 2026 preprint. 在 LongMemEval-S 和其模型/检索栈中展示回答模型、embedding 与检索管线是记忆评测的混杂因素；对应落点：一次只变一个组件，报告模型/embedding/检索/judge 版本，并固定其余设置。论文数字不外推为本 kit 的效果。
 - Goyal and Ray. [Does Your Agent’s Memory Survive a Model Upgrade? A Controlled Study of Memory Portability](https://arxiv.org/abs/2609.05339), 2026 preprint. 在 48 个合成历史、两种小模型上比较 reader/writer 迁移、表示形式与 embedding 迁移；作者报告迁移方向不对称、混合 embedding 未达到完整重嵌的收益，且保留原始来源有助于修复。对应落点：按方向进行迁移评测、隔离构建完整候选索引、保留可用源证据与旧 generation；不采用其数值作通用阈值。
 - Hu, Wang, McAuley. [Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions](https://arxiv.org/abs/2507.05257)（提出 MemoryAgentBench；arXiv v4，2026-06）。多轮记忆能力维度与评测设计。
