@@ -6,7 +6,7 @@
 >
 > 稳态升级：`memory-distill` 现在还承担**有界区域重写、容量降级与索引对账**，详见 `13-memory-homeostasis/HOMEOSTASIS-POLICY.md`。
 >
-> Token-space 升级：区域重写可在 **git worktree 并发分片**中执行，评测升级为**三方对照**，见 `14-token-space-learning/TOKEN-SPACE-POLICY.md`。
+> Token-space 升级：区域重写可在固定模型、任务和总预算下做 **git worktree 并发分片试点**；先跑三方对照，再比较单 agent 与并行组的质量、成本和仲裁量，见 `14-token-space-learning/TOKEN-SPACE-POLICY.md`。
 
 ---
 
@@ -97,7 +97,7 @@ git tag "pre-distill-$(date +%Y%m%d-%H%M)"
 
 > 警示（arXiv:2605.12978）：LLM 反复压缩轨迹会让记忆效用先升后降甚至低于无记忆。**原始记录必须作为第一类证据不可变地保留**，重写只针对活跃层替代集，并且必须过步骤 6 的评测门禁。
 
-**并发分片（可选加速，见 `14-token-space-learning/TOKEN-SPACE-POLICY.md` 第三节）**：当待处理区域 ≥2 个时，按主题/任务族/时间窗切为多个有界区域，每个 subagent 在独立 git worktree 内执行上述重写，再 merge 回主分支；冲突生成仲裁清单交主 agent 或人工，**严禁 last-writer-wins 式整体覆盖**。并发度建议 2–4。
+**并发分片（受控试点，见 `14-token-space-learning/TOKEN-SPACE-POLICY.md` 第三节）**：当待处理区域 ≥2 个且已有单 agent 对照基线时，按主题/任务族/时间窗切为有界区域。固定两组的模型、任务、总 token / 调用上限和时间预算；试点从 2 个 worktree 开始，每个 subagent 在独立 git worktree 内执行上述重写，再 merge 回主分支。冲突生成仲裁清单交主 agent 或人工，**严禁 last-writer-wins 式整体覆盖**；质量收益未覆盖额外调用与仲裁成本时，不扩大并发。
 
 ### 步骤 4：结构与元数据整理
 

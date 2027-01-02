@@ -132,4 +132,4 @@ flowchart LR
 
 **再升级：在线 Hook 与离线 `memory-distill` skill 分工**。Hook 只写原始带时间戳记录 + 复现计数，命中写入门控才产候选增量（受延迟预算约束，不做全局冲突仲裁）；`memory-distill` skill 定期做四操作决策、有界区域重写、容量降级、索引同步与评测回归。完整生命周期见 `12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md`，skill 规范见 `MEMORY-DISTILL-SKILL.md`，稳态预算与显式遗忘见 `13-memory-homeostasis/`。
 
-**第五次升级（token-space 学习）**：L2 常驻区增加「检索线索表」与动态 pin/unpin；离线蒸馏可走 git worktree 并发分片；评测从双组升级为三方对照（无记忆 / 纯轨迹搜索 / 蒸馏记忆）。Letta 范式对照与不照搬边界见 `14-token-space-learning/TOKEN-SPACE-LEARNING.md`。
+**第五次升级（token-space 学习）**：L2 常驻区增加「检索线索表」与动态 pin/unpin；离线蒸馏以单 agent 为基线，git worktree 并发仅作为固定任务与总预算的试点；评测从双组升级为三方对照（无记忆 / 纯轨迹搜索 / 蒸馏记忆）。Letta 范式对照与不照搬边界见 `14-token-space-learning/TOKEN-SPACE-LEARNING.md`。

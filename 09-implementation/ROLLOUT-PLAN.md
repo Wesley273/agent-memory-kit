@@ -201,7 +201,7 @@ pip install graphiti-core==1.0.1
 不是一次性阶段，而是与在线 Hook 并行的周期性闭环（规范见 `12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md` 与 `13-memory-homeostasis/HOMEOSTASIS-POLICY.md`）：
 
 - **触发**：每日/每周定时、待沉淀队列积压 ≥20 条、活跃层触及预算 80%、重大决策或事故复盘后、评测异常时
-- **动作**：快照 → raw_log 写入门控筛选 → 逐条 ADD/UPDATE/DELETE/NOOP → 有界区域重写（可 git worktree 并发分片）→ 按 survival_score 可逆降级 → 结构整理 → AnythingLLM diff 同步与索引对账 → 跑评测集 + **三方对照**（无记忆 / 纯轨迹搜索 / 蒸馏记忆）
+- **动作**：快照 → raw_log 写入门控筛选 → 逐条 ADD/UPDATE/DELETE/NOOP → 有界区域重写（单 agent 为基线；可选固定总预算的 git worktree 并发试点）→ 按 survival_score 可逆降级 → 结构整理 → AnythingLLM diff 同步与索引对账 → 跑评测集 + **三方对照**（无记忆 / 纯轨迹搜索 / 蒸馏记忆）
 - **验收**：净收益 > 0、蒸馏增量 > 0、记忆税不高于上批次、过期命中率下降、同一事实只有一条当前有效版本、活跃层 ≤80% 预算、索引对账差异为 0
 
 > 决策规则：净收益 ≤ 0、**蒸馏增量 ≤ 0** 或边际收益 ≤ 0 时收紧写入门控或回滚高置信度变更，**不要继续扩量**。
@@ -211,7 +211,7 @@ pip install graphiti-core==1.0.1
 1. 在 L2 `MEMORY.md` 写检索线索表（≤500 字，只写「何时查、查哪里」，不写答案）
 2. 先跑 A/B/C 三方对照建立基线，再改任何蒸馏逻辑
 3. 动态 pin/unpin 制度化：受 L2 字符硬上限约束，先出后进，禁止改 L1 只读规则
-4. 在 `memory-distill` 开 2 个 worktree 试点并发分片，验证冲突仲裁流程
+4. 在 `memory-distill` 完成单 agent 对照后，固定两组模型、任务、token / 调用总上限和时间预算，再开 2 个 worktree 试点并发分片；记录质量、成本、冲突仲裁量和失败恢复，收益未覆盖成本则停止扩量
 
 顺序不可反：没有三方基线就开并发蒸馏，无法判断加工是收益还是记忆税。详见 `14-token-space-learning/TOKEN-SPACE-POLICY.md`。
 
@@ -242,7 +242,7 @@ pip install graphiti-core==1.0.1
 - [ ] 向量库有 doc_chunk_registry、稳定 chunk ID、软删除与定期对账
 - [ ] 监控净增长率、边际收益、误降率、记忆滞后与索引对账差异
 - [ ] L2 有检索线索表且常驻区支持动态 pin/unpin（先出后进、L1 只读）
-- [ ] 蒸馏可 worktree 并发分片，冲突显式仲裁而非静默覆盖
+- [ ] worktree 并发经过固定总预算的对照试点；质量、成本、冲突仲裁与失败恢复均有记录，冲突显式仲裁而非静默覆盖
 - [ ] 卫生四维（adherence/retrieval/generalization/hygiene）有监控
 - [ ] 每阶段验收通过再进入下一阶段
 
