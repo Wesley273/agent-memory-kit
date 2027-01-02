@@ -99,6 +99,7 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 - **桥感知重排（GBR）**：单次 LLM 链式推理找回桥实体 + 命名实体索引落地。作者在四种 retriever、六个基准、合计 7,255 条多跳/单跳/新闻域查询的实验中，报告每个 retriever×基准组合 recall@5 均排名第一（相对不重排最高 +15 点），解码 token 数为 listwise reranking 的 1/3.5；这些是论文实验结果，不代表本 kit 已验证同等收益。它不需要知识图谱，但仍需要候选池和一次 LLM 调用。
 - **记忆蒸馏（检索后主动过滤）**：Memory-R1（arXiv 2508.19828）在回答前从 Top-K（60 条）候选中主动筛出最小充分子集，消融证明蒸馏有效。重排之后再加一步提纯，把真正进上下文的内容压到 ≤2KB/4–6 条，对抗「重排不了没召回的」和 Lost in the Middle 的残留噪声。与离线的 `memory-distill` skill 是两件事（详见 `12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md`）。
 - **小语料整库入 prompt**：知识库 <200k token（约 500 页）时，prompt caching 让全量上下文比 RAG 更快更便宜。这是最容易被忽略的"更优办法"——**如果语料够小，最好的检索就是不检索**。
+- **自适应检索预算（可选）**：若固定平均检索量太贵，可试 closed-book 判断后分配 0/少量/更多候选，但比较对象必须是同一平均 passage/token 上限下表现最好的固定深度或固定深度混合策略，并把判断器调用的延迟和成本计入。`Know Before You Fetch` 在其 QA 设置中发现，极紧的平均预算下 confidence gating 较稳定地胜过简单基线；平均至少一个 passage 时，收益主要出现在特定 Wikipedia 检索设置，且 confidence 对“取 1 还是 5 条”的判断接近随机。故先量本地有多少问题本可不检索、判断成本是否抵得上省下的检索，再决定是否加门控；不能只和“每题都取很多条”比较。
 
 ---
 
@@ -114,6 +115,7 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 | 时序/版本/"当前有效" | 带生效-失效时间和来源的事实存储 + 硬过滤；关系历史复杂时再评估时序图谱 | 视历史关系与审计需求决定 | 单次相似度排序不编码有效期；图谱是否优于字段过滤需在本地验证 |
 | 跨多来源、需拆子问题、高价值/高风险 | Agentic（路由+改写+重排+停止判据） | 是（高，成本 3–3.6×） | 只在约 20–30% 查询上值得付延迟税 |
 | 小语料（<200k token） | 整库入 prompt + prompt caching | 否 | Anthropic 明示建议 |
+| 检索预算很紧、部分问题可能无需检索 | 可选 confidence gate，与同平均检索量的固定深度策略比较 | 先小样本试验 | 探测调用计入总延迟/成本；较宽预算下论文没有发现稳定的深度选择收益 |
 | 代码库/频繁更新语料 | 文件系统检索（grep/ripgrep）+ agentic 循环 | 视规模 | 同等准确率 25% 成本，新鲜度更好 |
 
 ---
@@ -172,6 +174,7 @@ SKU-90412-A / B / C 共享 99% 上下文，余弦相似度可达 **0.992**，检
 - Sahoo et al., [*Negation is Not Semantic: Diagnosing Dense Retrieval Failure Modes for Trade-offs in Contradiction-Aware Biomedical QA*](https://arxiv.org/abs/2603.17580)：MRR 数字来自 SciFact proxy；论文另报告 TREC 2025 BioGen track 结果。领域与任务限制见正文说明。
 - [*MultiHop-RAG*](https://arxiv.org/abs/2401.15391)；Yoon et al., [*Reranking Misses the Bridge: Diagnosing Multi-Hop RAG Failures with Grounded-Bridge Reranking*](https://arxiv.org/abs/2612.06892)：桥接诊断与 oracle 干预的基准、候选池和子集口径见正文对应段落。
 - Chen et al., [*Relevance Is Not Sufficient Evidence: Detecting Evidence Gaps Before Generation in RAG* (RINSE)](https://arxiv.org/abs/2609.37469)：成对控制证据支持度，区分实体相关与真正作答证据；论文跨六个数据集的判别结果属于作者实验，不代表该门控器已在本 kit 验证。
+- Dong et al., [*Know Before You Fetch: When Does Confidence-Based Retrieval-Budget Allocation Pay Off?*](https://arxiv.org/abs/2606.29959)（arXiv v2, 2026-11）：把零/一/多 passage 分配与同平均 passage 预算的简单策略比较，并计入 probe latency；收益受预算、语料和模型设置影响，不能外推为动态 top-k 的普遍优势。
 - Xiao et al., [*GraphRAG-Bench: Challenging Domain-Specific Reasoning for Evaluating Graph Retrieval-Augmented Generation*](https://arxiv.org/abs/2506.02404)：各图方法结果有差异，包含低于无检索模型的具体设置；不把个别方法结果推广到全部 GraphRAG。
 - Anthropic, [*Introducing Contextual Retrieval*](https://www.anthropic.com/news/contextual-retrieval)
 - [*Rethinking Retrieval: From Traditional RAG to Agentic and Non-Vector Reasoning Systems in the Financial Domain*](https://arxiv.org/abs/2511.18177)（SEC 文件检索；150 道问题，预印本）
