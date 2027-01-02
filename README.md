@@ -71,6 +71,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 | [11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md](11-hook-driven-memory/HOOK-DRIVEN-MEMORY.md) | **范式升级：Hook 驱动的记忆闭环（开头取/卡住查/结尾留证+门控）** | 全部、盲目探索卡住 |
 | [11-hook-driven-memory/anythingllm-config.md](11-hook-driven-memory/anythingllm-config.md) | **AnythingLLM 本地载体配置与混合检索真伪校准** | 答不准、沉淀 |
 | [12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md](12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md) | **六阶段生命周期、四操作原语、评测闭环与在线/离线分工** | 全部、过期/矛盾/净收益 |
+| [12-lifecycle-and-evaluation/EVALUATION-REPORT-TEMPLATE.md](12-lifecycle-and-evaluation/EVALUATION-REPORT-TEMPLATE.md) | **A/B/C 评测记录模板：数据隔离、预算、配对结果与复用成本** | 评测口径不一致、结果难复核 |
 | [12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md](12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md) | **`memory-distill` skill 规范：全量沉淀/更新/整理/评测回归** | 记忆污染、知识库腐化 |
 | [13-memory-homeostasis/MEMORY-HOMEOSTASIS.md](13-memory-homeostasis/MEMORY-HOMEOSTASIS.md) | **范式升级：稳态预算、显式遗忘、可逆降级与索引卫生（2025–2026 论文）** | 原子笔记/memory/向量库无限增长 |
 | [13-memory-homeostasis/HOMEOSTASIS-POLICY.md](13-memory-homeostasis/HOMEOSTASIS-POLICY.md) | **稳态可执行配置：容量预算、生存价值公式、写入门控、索引对账** | 无限增长、检索稀释、陈旧命中 |

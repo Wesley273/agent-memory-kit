@@ -139,7 +139,7 @@ git tag "pre-distill-$(date +%Y%m%d-%H%M)"
 **输出四份产物**：
 1. `变更清单`：ADD/UPDATE/DELETE/NOOP 各多少条，附具体路径
 2. `冲突仲裁记录`：自动仲裁 + 待人工确认
-3. `评测报告`：分组正确率、净收益、蒸馏增量、记忆税、卫生四维（adherence / retrieval / generalization / hygiene）、过期命中率、冲突条目数
+3. `评测报告`：按 [`EVALUATION-REPORT-TEMPLATE.md`](EVALUATION-REPORT-TEMPLATE.md) 记录数据隔离、组别预算、分组正确率、配对区间、净收益、蒸馏增量、记忆税、离线成本摊销和卫生四维（adherence / retrieval / generalization / hygiene）
 4. `健康度趋势`：与上次对比（活跃笔记数、向量 chunk 数、重复率、保真度、延迟）
 5. `稳态指标`：周净增长率、边际收益（每 100 条的评测变化）、误降率、记忆滞后、索引对账差异数与降级清单
 
