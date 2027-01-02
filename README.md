@@ -75,6 +75,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 | [12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md](12-lifecycle-and-evaluation/MEMORY-DISTILL-SKILL.md) | **`memory-distill` skill 规范：全量沉淀/更新/整理/评测回归** | 记忆污染、知识库腐化 |
 | [13-memory-homeostasis/MEMORY-HOMEOSTASIS.md](13-memory-homeostasis/MEMORY-HOMEOSTASIS.md) | **范式升级：稳态预算、显式遗忘、可逆降级与索引卫生（2025–2026 论文）** | 原子笔记/memory/向量库无限增长 |
 | [13-memory-homeostasis/HOMEOSTASIS-POLICY.md](13-memory-homeostasis/HOMEOSTASIS-POLICY.md) | **稳态可执行配置：容量预算、生存价值公式、写入门控、索引对账** | 无限增长、检索稀释、陈旧命中 |
+| [13-memory-homeostasis/RETENTION-DISPOSITION.md](13-memory-homeostasis/RETENTION-DISPOSITION.md) | **到期处置 runbook 与 manifest：dry-run、幂等重试、派生副本核验** | 冷链无限留存、索引/备份残留、部分删除误报完成 |
 | [14-token-space-learning/TOKEN-SPACE-LEARNING.md](14-token-space-learning/TOKEN-SPACE-LEARNING.md) | **第五次范式升级：Letta 对照、Search vs Dreaming、四条可吸收机制与不照搬边界** | 检索触发、离线学习效率、评测升维 |
 | [14-token-space-learning/TOKEN-SPACE-POLICY.md](14-token-space-learning/TOKEN-SPACE-POLICY.md) | **可执行规范：检索线索表、动态 pin/unpin、worktree 并发试点、三方对照评测** | 主动检索、蒸馏提速、证明加工净收益 |
 

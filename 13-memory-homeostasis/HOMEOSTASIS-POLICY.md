@@ -35,6 +35,8 @@ Git 中删除工作树文件不会删除旧 commit、远端副本或其他 clone
 
 ### 到期与删除传播
 
+批次执行和回执字段见 [`RETENTION-DISPOSITION.md`](RETENTION-DISPOSITION.md)。
+
 1. 每条原始记录和派生笔记绑定数据类别/保留策略标识与 `retention_until`；该字段表示数据删除期限，和 `valid_until`（事实何时失效）不同。
 2. 到期扫描先按 `source_refs` / `archive_ref` 找出派生笔记、向量文档/chunk、评测副本、缓存和可控副本；先阻止检索与再结晶，再按存储系统能力执行删除，并在 registry 记录完成状态。
 3. 对暂时无法逐项删除的备份，记录备份保留上限和到期清除流程；恢复演练必须再次应用已完成的删除清单，防止过期数据复活。
@@ -133,11 +135,12 @@ survival_score = U × D × R × B × C
 CREATE TABLE doc_chunk_registry (
   doc_id TEXT NOT NULL,
   chunk_id TEXT NOT NULL,
+  retention_policy_id TEXT NOT NULL,
   content_hash TEXT NOT NULL,
   version INTEGER NOT NULL DEFAULT 1,
   status TEXT NOT NULL DEFAULT 'active',  -- active | deleted | superseded
   fidelity TEXT NOT NULL DEFAULT 'full',
-  retention_until TIMESTAMPTZ,
+  retention_until TIMESTAMPTZ NOT NULL,
   disposition_reason TEXT,
   ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   deleted_at TIMESTAMPTZ,
@@ -148,7 +151,7 @@ CREATE TABLE doc_chunk_registry (
 - `doc_id`：源文件路径 / 原子笔记规范键（**不要用自增 ID**）
 - `chunk_id`：`sha256(doc_id + 规范化chunk文本 + 文档内序号)`；未变则 no-op，避免重复 embedding
 - `content_hash`：整篇文档哈希，用于快速判断是否变化
-- `retention_until` / `disposition_reason`：记录过期时间和处置原因；raw-log 与派生项也要能按来源关联到该 registry
+- `retention_policy_id` / `retention_until` / `disposition_reason`：记录策略、过期时间和处置原因；raw-log 与派生项也要能按来源关联到该 registry
 
 ### 5.2 同步顺序（先加后删）
 
