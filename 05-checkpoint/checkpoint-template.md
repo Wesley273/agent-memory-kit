@@ -8,6 +8,7 @@
 
 updated: 2026-12-17 23:30
 status: in_progress   # in_progress / blocked / done
+resume_gate: not_checked   # not_checked / current / revalidate / blocked
 
 ## 目标
 
@@ -29,6 +30,15 @@ status: in_progress   # in_progress / blocked / done
 | {opaque source ID / 文件行或资源键} | {revision、ETag 或内容 hash} | {时间} | {current / stale / unknown} | {checkpoint 项或待执行动作} |
 
 若源无法给出 revision，填写内容 hash 和核验策略；续跑时遇到 `stale` / `unknown`，先重读权威源，再继续依赖它的动作。
+
+## 恢复核验（每次续跑前更新）
+
+- 核验时间与执行者：{时间 / agent 或人}
+- 目标、分支/工作区、权限/期限是否匹配：{证据 / current / blocked}
+- 来源依赖：{current / stale / unknown；对应 source_id}
+- 已发出但结果不确定的工具/远端操作：{operation_id 或幂等键；权威状态；无状态查询时说明}
+- 逐项恢复动作：{continue / revalidate / replay / rollback / stop；证据和理由}
+- 放行状态：{current / revalidate / blocked}
 
 ## 下一步
 

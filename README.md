@@ -21,6 +21,8 @@ flowchart LR
   L3 --> A
   L4 --> A
   A -->|任务断点| CP[Checkpoint]
+  CP --> Gate[续跑前核验<br/>来源版本 / 权限 / 未决副作用]
+  Gate -->|有证据支持的动作| A
   A -->|策略允许时留证| Raw[最小化脱敏轨迹<br/>受保留期限约束]
   Raw --> Gate[门控与离线蒸馏]
   Gate --> Eval[容量治理 + 回归评测]
@@ -104,6 +106,8 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 
 ### Agent 记忆与评测
 
+- Zhang and Liu. [Recoverability as a System Primitive for Long-Horizon AI Agents](https://arxiv.org/abs/2609.13672), 2026 preprint. 指出保存的状态不必然是可复用的恢复点，恢复动作应绑定支持证据并允许拒绝自动继续；对应落点：checkpoint 续跑前核验来源/权限/副作用，并显式选择 continue、revalidate、replay、rollback 或 stop。
+- Zhuang et al. [AgentRewind: Recoverable Execution for Long-Horizon LLM Agents](https://arxiv.org/abs/2608.14380), 2026 preprint. 将 agent 上下文 checkpoint 与受控环境状态对齐来支持长任务恢复；对应落点：checkpoint 记录来源版本、未决操作 ID 和可观察结果，故障回放评估恢复正确性。本文不引入环境快照运行时，也不外推论文任务成功率。
 - Wang. [MemDelta: Controlled Baselines and Hidden Confounds in Agent Memory Evaluation](https://arxiv.org/abs/2606.29914), 2026 preprint. 在 LongMemEval-S 和其模型/检索栈中展示回答模型、embedding 与检索管线是记忆评测的混杂因素；对应落点：一次只变一个组件，报告模型/embedding/检索/judge 版本，并固定其余设置。论文数字不外推为本 kit 的效果。
 - Goyal and Ray. [Does Your Agent’s Memory Survive a Model Upgrade? A Controlled Study of Memory Portability](https://arxiv.org/abs/2609.05339), 2026 preprint. 在 48 个合成历史、两种小模型上比较 reader/writer 迁移、表示形式与 embedding 迁移；作者报告迁移方向不对称、混合 embedding 未达到完整重嵌的收益，且保留原始来源有助于修复。对应落点：按方向进行迁移评测、隔离构建完整候选索引、保留可用源证据与旧 generation；不采用其数值作通用阈值。
 - Hu, Wang, McAuley. [Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions](https://arxiv.org/abs/2507.05257)（提出 MemoryAgentBench；arXiv v4，2026-06）。多轮记忆能力维度与评测设计。
