@@ -136,7 +136,7 @@
 - 授权状态闭环（若适用）：`[显式判定→存储回放→默认 ingestion 各路径的状态一致率；无授权写入率；用途/主体错配读回率；到期/撤销/删除后残留率；合法内容误删率；各分母]`
 - 易变上下文一致性（若适用）：`[source mutation 注入数；观察被标 stale 的比例；旧 observation 导致回答/动作数；false-invalidation 率；刷新/强制重读次数、token/延迟；source 无 revision/hash 的未验证数]`
 - 索引同步恢复（若适用）：`[重复/乱序事件结果；upsert、generation 切换、清理阶段故障注入；重试后 active generation 与索引对账结果]`
-- 跨文档 release 一致性（若适用）：`[consistency scope 与 manifest 版本；双 writer CAS 冲突数/处置；故障注入后读到混合 release 的次数；pointer 切换前后可读快照；撤权/删除阻断；不支持 manifest gate 时的 fallback]`
+- 跨文档 release 一致性（若适用）：`[consistency scope、membership revision 与 manifest 版本；required 集合缺失/重复成员数；双 writer/CAS 冲突数与处置；故障注入后读到混合 release 的次数；pointer 切换前后可读快照；撤权/删除阻断；不支持 manifest gate 时的 fallback]`
 - 时序更新诊断：`[新旧值同时可见的样本数；旧值回答/行动数；旧值行动率；新值未召回数；显式提示与无提示变化分层]`
 - Judge 诊断（若适用）：`[与人工复核的原始一致率及 Cohen's κ（适用时）；重复判分一致率；互换答案顺序后的翻转率；分歧样本的处置]`
 
