@@ -99,6 +99,8 @@ git tag "pre-distill-$(date +%Y%m%d-%H%M)"
 
 **并发分片（受控试点，见 `14-token-space-learning/TOKEN-SPACE-POLICY.md` 第三节）**：当待处理区域 ≥2 个且已有单 agent 对照基线时，按主题/任务族/时间窗切为有界区域。固定两组的模型、任务、总 token / 调用上限和时间预算；试点从 2 个 worktree 开始，每个 subagent 在独立 git worktree 内执行上述重写，再 merge 回主分支。冲突生成仲裁清单交主 agent 或人工，**严禁 last-writer-wins 式整体覆盖**；质量收益未覆盖额外调用与仲裁成本时，不扩大并发。
 
+合并时另跑**语义组合回归**：固定基线和受影响测试集，先测每个分片单独应用，再测全部分片组合；只在单项通过、组合失败时记作组合新增失败。按失败证据定位相互依赖的事实/约束/分片，修复或合并到同一分片后重跑；文本 merge 无冲突不能代替此检查。最小日志格式和“不通过不发布”规则见 `14-token-space-learning/TOKEN-SPACE-POLICY.md`。
+
 ### 步骤 4：结构与元数据整理
 
 - 归位 PARA 目录（Projects / Areas / Resources / Archive + Inbox）
