@@ -119,7 +119,8 @@ git tag "pre-distill-$(date +%Y%m%d-%H%M)"
 
 ### 步骤 5：同步 AnythingLLM 与索引对账
 
-- 按变更清单做 **diff 同步**（先加后删、软删除 + 宽限期），维护 `doc_chunk_registry` 的稳定 `chunk_id` 与 `content_hash`，杜绝孤儿 chunk 与幽灵文档
+- 按 `13-memory-homeostasis/HOMEOSTASIS-POLICY.md` §5.1–5.3 做 **分代 diff 同步**：以 source revision/event ID 幂等处理；新 generation staging 并校验后切 active，检索只读 active generation；旧 generation 立即不可见后再清理。删除/撤权/到期先封锁检索、缓存与在途请求，再异步物理处置；不能只依赖宽限期
+- 按变更清单维护 `doc_chunk_registry` 的稳定 `chunk_id`、generation 和 `content_hash`；重试复用同一 event ID，拒绝乱序旧 revision 覆盖当前版本。中断后从 registry 状态恢复，并对照来源/索引清单，杜绝孤儿 chunk 与幽灵文档
 - 入库前做冗余块过滤（实体/语义去重），避免重叠切分放大索引
 - 每周做「源清单 vs 索引清单」集合差对账，差异 >5% 先人工确认
 - 换过 Embedding 模型时执行全量 re-embed（向量空间不通用）

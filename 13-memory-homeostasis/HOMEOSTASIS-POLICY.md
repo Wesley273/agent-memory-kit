@@ -135,33 +135,44 @@ survival_score = U × D × R × B × C
 CREATE TABLE doc_chunk_registry (
   doc_id TEXT NOT NULL,
   chunk_id TEXT NOT NULL,
+  generation_id TEXT NOT NULL,
   retention_policy_id TEXT NOT NULL,
   content_hash TEXT NOT NULL,
-  version INTEGER NOT NULL DEFAULT 1,
-  status TEXT NOT NULL DEFAULT 'active',  -- active | deleted | superseded
+  source_revision TEXT NOT NULL,
+  source_event_id TEXT NOT NULL,
+  acl_version TEXT,
+  status TEXT NOT NULL DEFAULT 'staged',  -- staged | active | superseded | blocked | deleted
   fidelity TEXT NOT NULL DEFAULT 'full',
   retention_until TIMESTAMPTZ NOT NULL,
   disposition_reason TEXT,
   ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   deleted_at TIMESTAMPTZ,
-  PRIMARY KEY (doc_id, chunk_id)
+  PRIMARY KEY (doc_id, generation_id, chunk_id)
 );
 ```
 
+另外维护每份文档的一行 `doc_sync_state(doc_id, active_generation, source_revision, acl_version, state, last_event_id, updated_at)`；`state` 至少区分 `active`、`updating`、`revoked`、`deleting`、`deleted`。`doc_sync_event(event_id PRIMARY KEY, doc_id, source_revision, operation, state, attempts, last_error_code)` 作为幂等重试记录；事件 ID 用来源身份、revision/hash 和操作类型确定，不能含正文或用户 PII。
+
 - `doc_id`：源文件路径 / 原子笔记规范键（**不要用自增 ID**）
-- `chunk_id`：`sha256(doc_id + 规范化chunk文本 + 文档内序号)`；未变则 no-op，避免重复 embedding
-- `content_hash`：整篇文档哈希，用于快速判断是否变化
+- `generation_id`：一次完整解析/切块版本的稳定标识；同一版本重跑复用，不产生重复 chunk
+- `chunk_id`：`sha256(doc_id + 规范化chunk文本 + 文档内序号)`；内容相同则跨 generation 稳定，组合主键允许新旧 generation 暂时并存
+- `source_revision`：来源 ETag/版本；没有来源版本时，以处理时重新读取的规范化全文 hash 作为 revision。处理迟到事件前先核对当前来源，旧 revision 不得覆盖新 revision
+- `source_event_id`：与 `doc_sync_event` 一致，重复投递为 no-op；失败重试保留同一 ID
+- `content_hash`：chunk 内容哈希；文档级 hash/revision 存在 `doc_sync_state`，用于快速判断是否变化
 - `retention_policy_id` / `retention_until` / `disposition_reason`：记录策略、过期时间和处置原因；raw-log 与派生项也要能按来源关联到该 registry
 
 ### 5.2 同步顺序（先加后删）
 
 ```
-1. 计算新 chunk 集合 → 对比 registry → 得到 added / kept / removed
-2. 先 upsert added 到 AnythingLLM 对应 workspace
-3. 对 removed 先软删除（status='deleted', deleted_at=now，检索过滤排除）
-4. 宽限期（如 7 天）后硬删除文档 + 更新 registry
-5. 记录 added/kept/removed 计数；若 added==removed 且 kept==0，说明切分不稳定，告警
+1. 以 event_id 幂等登记；读取当前来源 revision/hash 和 ACL 版本。重复事件 no-op；来源 revision 可排序时拒绝较旧版本，若 ETag 等 revision 不可排序则重读权威来源并要求事件 hash 匹配当前 hash，不匹配时记录 stale_event 并处理最新状态，不回退索引
+2. 普通内容更新：将新 generation 写为 staged → 校验 chunk 数/hash/ACL 元数据 → 原子切换 doc_sync_state.active_generation 和 source_revision
+3. 检索只允许读取 doc_sync_state 当前 active generation，且状态为 active；切换后旧 generation 立即不可见，再失效其依赖缓存
+4. 对不再属于当前 generation 的旧 chunk 标 superseded；宽限期后幂等硬删除。重试沿用 event_id，半途失败由 registry 对账恢复，不重新暴露旧 generation
+5. 删除/撤权/到期处置不走宽限可见期：先原子标记 deleting/revoked、阻断检索与再结晶并使缓存/在途请求失效，再做物理清理；失败时保持 blocked，不能回到 active
+6. 记录 added/kept/removed 数、event_id、revision、generation 和各步骤状态；若 added==removed 且 kept==0，说明切分不稳定，告警
 ```
+
+若向量载体无法按 `active_generation` 过滤，可用每代独立 workspace/collection 并通过受控路由原子切换当前 generation；若该载体既不能隔离 generation，也不能同步检查 registry，就不能声称先写后删期间不会召回旧版本，应先停用该更新路径或采用人工维护窗口。注册表状态变更、权限变化与工具副作用的原子性取决于具体后端；无法事务化时，按前述在途复核与工具侧授权处理并明确记录竞态边界。
 
 ### 5.3 定期对账（每周）
 
@@ -209,6 +220,7 @@ CREATE TABLE doc_chunk_registry (
 - [ ] 给 L2 `MEMORY.md`、L3 活跃笔记数、AnythingLLM 活跃 chunk 数设硬上限
 - [ ] SessionEnd 在数据策略允许时追加带期限的最小 raw_log + 复现计数；复现只统计授权且未到期记录，关掉每轮强制抽取
 - [ ] 建 `doc_chunk_registry`，把「插新不删旧」改成 diff 同步 + 软删除
+- [ ] 注入 duplicate/out-of-order source event 与 staging、active-generation 切换、cache invalidation、物理清理中断；重试后状态收敛且任何失效版本都不可检索
 - [ ] 若启用检索/答案缓存，缓存依赖带来源版本与授权范围的 chunk ID；更新、删除、撤权后验证依赖项失效，版本/权限策略改变时 key 隔离或清缓存；不具备可靠依赖追踪就关闭答案缓存
 - [ ] 暂停一个已完成检索但尚未返回答案的模拟请求，再更新/删除/撤权其来源后恢复；确认旧证据不会发给用户，也不会驱动模拟工具动作。权限或来源状态查询失败时确认受限路径 fail closed；工具副作用前单独复核授权
 - [ ] 在 `memory-distill` 报告里加上净增长率、活跃占用率、索引对账差异三项
