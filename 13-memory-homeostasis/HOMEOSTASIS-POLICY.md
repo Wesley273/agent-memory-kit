@@ -172,7 +172,7 @@ CREATE TABLE doc_chunk_registry (
 6. 记录 added/kept/removed 数、event_id、revision、generation 和各步骤状态；若 added==removed 且 kept==0，说明切分不稳定，告警
 ```
 
-若向量载体无法按 `active_generation` 过滤，可用每代独立 workspace/collection 并通过受控路由原子切换当前 generation；若该载体既不能隔离 generation，也不能同步检查 registry，就不能声称先写后删期间不会召回旧版本，应先停用该更新路径或采用人工维护窗口。注册表状态变更、权限变化与工具副作用的原子性取决于具体后端；无法事务化时，按前述在途复核与工具侧授权处理并明确记录竞态边界。
+若向量载体无法按 `active_generation` 过滤，可用每代独立 workspace/collection 并通过受控路由切换当前 generation，但必须先由该部署版本的 API 契约测试证明能建 staging、验证来源集合并切路由。对 AnythingLLM，公开资料没有确立原生 generation filter/atomic alias；默认按 `11-hook-driven-memory/anythingllm-config.md` 的安全窗口流程先封锁旧来源、移除旧文档再重嵌验证。若调用侧无法按来源过滤，就暂停对应 workspace；不以先写后删的重叠窗口冒充原子发布。注册表状态变更、权限变化与工具副作用的原子性取决于具体后端；无法事务化时，按前述在途复核与工具侧授权处理并明确记录竞态边界。
 
 ### 5.3 定期对账（每周）
 

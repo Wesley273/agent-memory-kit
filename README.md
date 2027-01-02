@@ -147,5 +147,5 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 ### 官方产品文档
 
 - [Claude Code: How Claude remembers your project](https://code.claude.com/docs/en/memory). CLAUDE.md 与 auto memory 的职责、加载规则和容量边界。
-- [AnythingLLM API Access & Keys](https://docs.useanything.com/features/api)；[v1.21.0 更新说明](https://docs.anythingllm.com/changelog/v1.21.0). Developer API 与 scoped key 版本边界。
+- [AnythingLLM API Access & Keys](https://docs.useanything.com/features/api)、[Privacy & Data Handling](https://docs.anythingllm.com/features/privacy-and-data-handling)；[v1.21.0 更新说明](https://docs.anythingllm.com/changelog/v1.21.0). Developer API 以实例 `/api/docs` 为准；workspace 移除只清该 workspace 的 vectors，全局擦除需删除 My Documents。对应工程落点：generation 更新默认采用安全窗口，atomic workspace routing 须经目标版本契约测试。
 - [NIST Privacy Framework 1.1](https://www.nist.gov/privacy-framework/using-privacy-framework-11) 与 [NIST SP 800-88 Rev. 2](https://csrc.nist.gov/pubs/sp/800/88/r2/final). 用于数据生命周期、风险化处置与介质清理的治理参考；本 kit 的保留期限仍由部署组织按数据类别与适用要求确定。

@@ -109,6 +109,21 @@ SessionEnd hook
 
 > 注意：上传新文档后需等待 embedding 完成才能被检索到；hook 里不要假设上传即生效。
 
+### 更新发布：AnythingLLM 能力边界
+
+本 kit 的 `active_generation` 是**外部 registry/router 的发布协议**，不是已确认的 AnythingLLM 原生 chunk-generation filter 或原子 alias。官方 Developer API 文档说明 API 可管理、更新、embedding 与 chat，但 endpoint/字段以部署实例 `/api/docs` 为准；不要从 workspace 文档管理 API 推断其具备按 generation 的 chunk 过滤或无停机切换。
+
+使用 AnythingLLM 单 workspace 的默认适配按安全窗口更新：
+
+1. registry 将该来源标 `updating`，调用侧先拒绝使用其旧证据/缓存；若调用侧不能按来源过滤，暂停该 workspace 的回答流量。
+2. 从目标 workspace 移除旧文档，并用实际查询确认它不再贡献来源；不要把“已从 workspace 移除”当成全局擦除。
+3. 使用实例 `/api/docs` 明确记录的 replace/update 操作上传当前 revision；若没有可验证的替换操作，则用新的版本化 document identity 上传，不复用可能仍指向旧 parsed file 的 library 条目。等待 embedding 完成，核对文档清单、hash/版本映射和 `/api/v1/workspace/:slug/chat` 返回的 `sources`。用新值正例和旧值反例做回归。
+4. 校验通过后才把 registry 设回 `active`；任一步超时/失败时保持 blocked 或 workspace 暂停，重试使用相同 event ID。禁止为了可用性重新开放旧版本。
+
+AnythingLLM 官方说明：从 workspace 移除会删除该 workspace 的 vectors，但文件仍留在 My Documents；要求全局擦除时必须从 My Documents 删除，且这会移除所有 workspace 中的文档。若合规或租户隔离要求不能接受这个边界，先用无敏感合成数据验证部署版本的行为并选择适合的存储/隔离方案。
+
+只有在目标版本的 `/api/docs` 与自动化契约测试证明能够构建独立 staging workspace、校验完整来源集合并由外层 router 切换 active workspace 时，才启用双 workspace generation 路径。AnythingLLM UI 直连、没有外层路由控制时，不宣称原子切换；按安全窗口更新并接受该文档短暂不可用。
+
 ---
 
 ## 五、与「按查询类型路由」范式的配合
