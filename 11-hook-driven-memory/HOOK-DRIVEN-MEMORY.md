@@ -135,8 +135,8 @@ memory-distill skill（离线，定期/队列积压触发）
 
 1. **单条覆盖优先于新增**：写前按规范键/标题查重，已存在就更新原笔记并标记 `updated`，**绝不堆叠多个版本**。否则新旧经验并存、旧版相似度高反复命中，正是记忆污染的来源（见 `00-architecture`）。
 2. **脱敏在入库前拦**：hook 自动沉淀时最容易把环境变量、token、客户信息顺手写进笔记。命中密钥/PII 正则直接拒绝，转入本地加密暂存并提示人工处理。
-3. **置信度分级**：`confidence: verified`（已验证解法/用户明确纠正）与 `confidence: draft`（agent 推断）分开；检索时优先引用 verified。
-4. **时效与淘汰**：每条笔记带 `created/updated`；易变事实（配置、版本、人员）带有效期，过期降权或覆盖。
+3. **置信度分级**：按 schema 使用 `confidence: high / medium / low`，并用 `evidence_type` 区分已核实来源、观察和推断；检索时优先引用高置信度且来源可回查的内容。
+4. **时效与淘汰**：每条笔记带 `created/updated`；易变事实在来源给出或团队验证过边界时，记录 `valid_from`（含）与 `valid_until`（不含），并保留 `verified_at`、`source_refs`。边界缺失不代表永久有效，当前值仍需回查权威来源。
 5. **延迟预算**：SessionStart ≤1s（超时降级）；卡住检索 ≤5s；SessionEnd 异步执行，不拖慢退出。
 6. **权限隔离**：AnythingLLM 的 workspace 按项目/角色划分；Developer API key 限定 scope 与 workspace（v1.21.0 起支持），hook 只用最小权限 key。
 7. **在线只产候选**：Hook 不做全局冲突仲裁与全量整理，统一交给离线 `memory-distill` skill；用评测集验证净收益（见 `12-lifecycle-and-evaluation/`）。
