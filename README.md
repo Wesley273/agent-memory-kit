@@ -107,6 +107,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 - Hu, Wang, McAuley. [Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions](https://arxiv.org/abs/2507.05257)（提出 MemoryAgentBench；arXiv v4，2026-06）。多轮记忆能力维度与评测设计。
 - Yan et al. [Memory-R1: Enhancing Large Language Model Agents to Manage and Utilize Memories via Reinforcement Learning](https://arxiv.org/abs/2508.19828), arXiv v5, 2026-01. 四操作记忆管理与 outcome-driven 评测；本 kit 借鉴机制，不采用其 RL 训练流程。
 - Shen et al. [Mem2ActBench](https://aclanthology.org/2026.acl-long.370/), ACL 2026. 评测记忆对工具选择和参数 grounding 的作用。
+- Pulipaka et al. [Hidden in Memory: Sleeper Memory Poisoning in LLM Agents](https://arxiv.org/abs/2605.15338), arXiv v2 (2026-05-18). 研究外部文档、网页或仓库内容导致伪造记忆写入，并在后续会话被召回、影响代理行动的延迟攻击链；对应工程落点：`12-lifecycle-and-evaluation/MEMORY-LIFECYCLE.md` 的记忆安全组，按 Write/Retrieve/Execute/Repair 分段，用模拟工具测危险行动、误拦和修复后复发；论文成功率不外推为本 kit 的基线。
 - He et al. [MemoryArena: Benchmarking Agent Memory in Interdependent Multi-Session Agentic Tasks](https://proceedings.mlr.press/v306/he26am.html), ICML 2026. 多会话任务、行动和环境反馈闭环评测。
 - Wang et al. [EvoMemBench: Benchmarking Agent Memory from a Self-Evolving Perspective](https://arxiv.org/abs/2605.18421), 2026 preprint. 以记忆范围（单次/跨会话）和内容（知识/执行）交叉组织评测；报告长上下文仍具竞争力、不同记忆形式没有普适优势。对应工程落点：评测报告把任务族和记忆机制分层记录，保留无记忆与轨迹搜索对照。
 - Mishra and Mishra. [Measuring How Persistent Memory Changes the Actions and Costs of Language Model Agents That Use Tools (MERIT)](https://arxiv.org/abs/2609.05441), 2026 preprint. 检查记忆对工具行动的边际作用、时序呈现、冲突解决与成本；对应工程落点：`12-lifecycle-and-evaluation/` 新增旧值行动率与显式/无提示更新切片，且继续按本地任务评估。
