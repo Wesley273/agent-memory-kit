@@ -38,6 +38,8 @@ flowchart LR
 
 ## 设计依据到工程落地的追溯
 
+> **文献单一登记入口**：新增或修订论文时先在本表登记「研究依据 → 设计选择 → 工程落点 → 验证边界」，README 的参考文献清单只同步链接与一句话说明；两处勿各自维护摘要，以免口径漂移。
+
 | 研究/证据 | 可迁移的发现 | 本架构里的设计选择 | 工程落点 | 验证方式与边界 |
 |---|---|---|---|---|
 | Hu et al., [*Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions*](https://arxiv.org/abs/2507.05257)（MemoryAgentBench；arXiv v4，2026-06） | 记忆需覆盖检索、增量学习、长程理解、选择性遗忘 | 生命周期分阶段治理，不以召回率作为唯一目标 | `12-lifecycle-and-evaluation/` 分层用例与维护操作 | 团队回归按自身任务构造；基准维度不等于生产效果证明 |

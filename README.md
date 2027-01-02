@@ -21,11 +21,11 @@ flowchart LR
   L3 --> A
   L4 --> A
   A -->|任务断点| CP[Checkpoint]
-  CP --> Gate[续跑前核验<br/>来源版本 / 权限 / 未决副作用]
-  Gate -->|有证据支持的动作| A
+  CP --> ResumeGate[续跑前核验<br/>来源版本 / 权限 / 未决副作用]
+  ResumeGate -->|有证据支持的动作| A
   A -->|策略允许时留证| Raw[最小化脱敏轨迹<br/>受保留期限约束]
-  Raw --> Gate[门控与离线蒸馏]
-  Gate --> Eval[容量治理 + 回归评测]
+  Raw --> DistillGate[门控与离线蒸馏]
+  DistillGate --> Eval[容量治理 + 回归评测]
   Eval -->|通过后更新| L2
   Eval -->|通过后更新| L3
 ```
@@ -80,8 +80,11 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 | [13-memory-homeostasis/RETENTION-DISPOSITION.md](13-memory-homeostasis/RETENTION-DISPOSITION.md) | **到期处置 runbook 与 manifest：dry-run、幂等重试、派生副本核验** | 冷链无限留存、索引/备份残留、部分删除误报完成 |
 | [14-token-space-learning/TOKEN-SPACE-LEARNING.md](14-token-space-learning/TOKEN-SPACE-LEARNING.md) | **第五次范式升级：Letta 对照、Search vs Dreaming、四条可吸收机制与不照搬边界** | 检索触发、离线学习效率、评测升维 |
 | [14-token-space-learning/TOKEN-SPACE-POLICY.md](14-token-space-learning/TOKEN-SPACE-POLICY.md) | **可执行规范：检索线索表、动态 pin/unpin、worktree 并发试点、三方对照评测** | 主动检索、蒸馏提速、证明加工净收益 |
+| [CHANGELOG.md](CHANGELOG.md) | 按主题归并的变更记录、被取代的中间提交与已知冗余 | 版本追溯、评审与去重 |
 
 ## 落地顺序（按见效速度）
+
+> **先跑最小闭环**：P0（1–2 天）只做第 1 步 + 第 7 步的三方对照基线 + 第 8 步的容量硬上限；评测证明有净收益后再开 P1 推荐项。第 5–9 步为贯穿全程的治理项，其中跨文档原子发布（release manifest / CAS）、worktree 并发分片与 L4 时序图属于 **P2 可选**，仅在多 agent 或大规模场景、且基线跑稳后启用，避免治理税压过记忆收益。
 
 1. **P0（1–2 天）**：把 `01-claude-md` 两份模板改成你团队的真实约定，部署 CLAUDE.md；在 `02-auto-memory` 的触发规矩写进全局指令。
 2. **P1**：按 `03-knowledge-base` 规范重组知识库；有大量存量文档先读 `04-work-docs`。
@@ -102,7 +105,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 
 ## 参考文献与产品文档
 
-以下来源用于形成架构假设与工程设计；论文结果来自各自作者、基准与配置，**不代表本 kit 已复现其成绩**。每项设计到工程落点的对应关系见 [架构图与追溯表](00-architecture/four-layer-memory.md)。
+以下来源用于形成架构假设与工程设计；论文结果来自各自作者、基准与配置，**不代表本 kit 已复现其成绩**。每项设计到工程落点的对应关系见 [架构图与追溯表](00-architecture/four-layer-memory.md)。新增或修订论文时先在该追溯表登记「研究依据 → 设计选择 → 工程落点 → 验证边界」，此处只同步链接与一句话说明，避免两处各自维护造成口径漂移。
 
 ### Agent 记忆与评测
 
@@ -121,7 +124,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 - He et al. [MemoryArena: Benchmarking Agent Memory in Interdependent Multi-Session Agentic Tasks](https://proceedings.mlr.press/v306/he26am.html), ICML 2026. 多会话任务、行动和环境反馈闭环评测。
 - Wang et al. [EvoMemBench: Benchmarking Agent Memory from a Self-Evolving Perspective](https://arxiv.org/abs/2605.18421), 2026 preprint. 以记忆范围（单次/跨会话）和内容（知识/执行）交叉组织评测；报告长上下文仍具竞争力、不同记忆形式没有普适优势。对应工程落点：评测报告把任务族和记忆机制分层记录，保留无记忆与轨迹搜索对照。
 - Mishra and Mishra. [Measuring How Persistent Memory Changes the Actions and Costs of Language Model Agents That Use Tools (MERIT)](https://arxiv.org/abs/2609.05441), 2026 preprint. 检查记忆对工具行动的边际作用、时序呈现、冲突解决与成本；对应工程落点：`12-lifecycle-and-evaluation/` 新增旧值行动率与显式/无提示更新切片，且继续按本地任务评估。
-- Xia, Wu, and Park. [Passes Alone, Fails Together: Benchmarking Semantic Coordination in Parallel LLM-Agent Development (STALE)](https://arxiv.org/abs/2609.25396), 2026 preprint. 对单个 patch 与 patch 组合运行同一测试，把组合后新增失败作为语义干扰；对应工程落点：`14-token-space-learning/TOKEN-SPACE-POLICY.md` 在 worktree 并行蒸馏中加入分片单独回归 + 合并后回归。作者报告的构造任务与 mined PR 结果差异很大，不能外推成本 kit 并发干扰率。
+- Xia, Wu, and Park. [Passes Alone, Fails Together: Benchmarking Semantic Coordination in Parallel LLM-Agent Development (STALE)](https://arxiv.org/abs/2609.25396), 2026 preprint. 对单个 patch 与 patch 组合运行同一测试，把组合后新增失败作为语义干扰；对应工程落点：`14-token-space-learning/TOKEN-SPACE-POLICY.md` 在 worktree 并行蒸馏中加入分片单独回归 + 合并后回归。作者报告的构造任务与 mined PR 结果差异很大，不能外推为本 kit 的并发干扰率。
 - Uddin et al. [From Recall to Forgetting: Benchmarking Long-Term Memory for Personalized Agents (Memora)](https://arxiv.org/abs/2604.20006), 2026 preprint. 覆盖记忆、推理和推荐任务，并关注无效旧记忆复用；对应工程落点：评测模板记录新旧值同在时的旧值回答/行动率。其 FAMA 指标不直接移植为本 kit 的通用分数。
 - Yagubyan. [The Coin Flip Judge? Reliability and Bias in LLM-as-a-Judge Evaluation](https://arxiv.org/abs/2606.13685), 2026 preprint；Qian et al. [Who can we trust? LLM-as-a-jury for Comparative Assessment](https://proceedings.mlr.press/v306/qian26i.html), ICML 2026. 研究自动评审的运行间波动、位置偏差和评审可靠性差异。对应工程落点：评测报告登记盲化、重复判分、顺序互换与人工抽样复核；不把论文中的数值当成本项目阈值。
 - Dwork et al. [Generalization in Adaptive Data Analysis and Holdout Reuse](https://proceedings.neurips.cc/paper_files/paper/2015/hash/bad5f33780c42f2588878a9d07405083-Abstract.html), NeurIPS 2015. 研究根据同一 holdout 的反馈自适应提出和选择后续假设时产生的泛化风险；对应工程落点：把调参与确认任务隔开，记录 holdout 查看/使用历史，固定样本分析或预先登记有效的序贯查看方案。这里采用数据隔离的简化工程实践，不声称实现论文的 reusable-holdout 机制。
@@ -136,7 +139,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 - Wang. [Mnemon: Raw Records, Fast Judgments, Slow Thoughts](https://arxiv.org/abs/2609.36059), 2026 preprint. 带时间戳原始记录、快速筛选与后台整理的分工。
 - He et al. [Memory Tax: Dissecting the Net Value of Agent Memory](https://arxiv.org/abs/2610.34073), 2026 preprint. 对照 raw-history RAG，按 retrieval scope 调整比较预算，并报告质量与成本；多基准中不少专用记忆系统低于 naive RAG，仅适用于论文所测系统和配置。
 - Omri et al. [Agent Memory: Characterization and System Implications of Stateful Long-Horizon Workloads](https://arxiv.org/abs/2606.06448v2), IISWC 2026；作者的[phase-aware profiler](https://github.com/Tambe-Lab/agent-memory-profiling). 对十种系统和两套 benchmark 分析构建、检索、生成阶段及长程 workload；对应工程落点：分开报告初建/更新/维护/存储/检索组装/生成成本，并记录异步写入可见性和 stale query。论文 workload 与 profiler 支持范围有限，项目不把论文性能数字当成本地目标，也不依赖该 profiler 才能实施。
-- Verma et al. [Safe and sufficient caching: Per-request validated evidence reuse for production retrieval-augmented generation](https://www.amazon.science/publications/safe-and-sufficient-caching-per-request-validated-evidence-reuse-for-production-retrieval-augmented-generation), EMNLP 2026. 将缓存复用是否可接受绑定到当前请求者权限与来源新鲜度，并缓存带 provenance 的证据；对应工程落点：`13-memory-homeostasis/MEMORY-HOMEOSTASIS.md` 缓存一致性规则及失效指标。论文内网 QA 数字是作者在其系统上的结果，不外推成本 kit 保证。
+- Verma et al. [Safe and sufficient caching: Per-request validated evidence reuse for production retrieval-augmented generation](https://www.amazon.science/publications/safe-and-sufficient-caching-per-request-validated-evidence-reuse-for-production-retrieval-augmented-generation), EMNLP 2026. 将缓存复用是否可接受绑定到当前请求者权限与来源新鲜度，并缓存带 provenance 的证据；对应工程落点：`13-memory-homeostasis/MEMORY-HOMEOSTASIS.md` 缓存一致性规则及失效指标。论文内网 QA 数字是作者在其系统上的结果，不外推为本 kit 的保证。
 - [OWASP RAG Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/RAG_Security_Cheat_Sheet.html). 工程安全参考：每个 chunk 继承访问控制、更新/删除/撤权级联清理向量与响应缓存，并测试权限变更、缓存泄漏、数据删除和工具调用；对应落点补充在 `13-memory-homeostasis/` 的缓存及在途请求复核规则。按安全指引落地不代表本 kit 已通过部署审计。
 - Shen et al. [Revoked but Still Authoritative: An Empirical Study of Revocation Enforcement in Agent-Memory Systems](https://arxiv.org/abs/2609.08258), 2026. 对 5 种系统测撤销状态记录、暴露与读取时执行；研究发现仅保留标记并不等于检索拦截。对应落点：registry/read adapter gate、不可查询时 fail closed、撤销暴露率与误拦率分项评测。论文的系统和样例结果不代表本 kit 或具体部署表现。
 - Margalit et al. [Governed Shared Memory for Multi-Agent LLM Systems](https://arxiv.org/abs/2606.24535), 2026 preprint. 将未授权泄漏、陈旧传播、矛盾持续与来源链丢失列为共享记忆故障，并报告其 MemClaw 写入/去重与异步矛盾检测的次序问题；对应落点：对必须整体一致的跨文档事实组采用 release manifest + CAS pointer，并做双 writer、失败中断和撤权竞态回归。论文报告来自作者实现与评测，不代表本 kit 已实测或得到同等保障。
