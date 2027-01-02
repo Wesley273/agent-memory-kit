@@ -109,6 +109,7 @@ L1/L2 确定性加载，L3 按需检索；易变事实先查带来源与有效�
 - Wang et al. [EvoMemBench: Benchmarking Agent Memory from a Self-Evolving Perspective](https://arxiv.org/abs/2605.18421), 2026 preprint. 以记忆范围（单次/跨会话）和内容（知识/执行）交叉组织评测；报告长上下文仍具竞争力、不同记忆形式没有普适优势。对应工程落点：评测报告把任务族和记忆机制分层记录，保留无记忆与轨迹搜索对照。
 - Mishra and Mishra. [Measuring How Persistent Memory Changes the Actions and Costs of Language Model Agents That Use Tools (MERIT)](https://arxiv.org/abs/2609.05441), 2026 preprint. 检查记忆对工具行动的边际作用、时序呈现、冲突解决与成本；对应工程落点：`12-lifecycle-and-evaluation/` 新增旧值行动率与显式/无提示更新切片，且继续按本地任务评估。
 - Uddin et al. [From Recall to Forgetting: Benchmarking Long-Term Memory for Personalized Agents (Memora)](https://arxiv.org/abs/2604.20006), 2026 preprint. 覆盖记忆、推理和推荐任务，并关注无效旧记忆复用；对应工程落点：评测模板记录新旧值同在时的旧值回答/行动率。其 FAMA 指标不直接移植为本 kit 的通用分数。
+- Yagubyan. [The Coin Flip Judge? Reliability and Bias in LLM-as-a-Judge Evaluation](https://arxiv.org/abs/2606.13685), 2026 preprint；Qian et al. [Who can we trust? LLM-as-a-jury for Comparative Assessment](https://proceedings.mlr.press/v306/qian26i.html), ICML 2026. 研究自动评审的运行间波动、位置偏差和评审可靠性差异。对应工程落点：评测报告登记盲化、重复判分、顺序互换与人工抽样复核；不把论文中的数值当成本项目阈值。
 
 ### 记忆治理与检索
 
